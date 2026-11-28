@@ -4,10 +4,16 @@ A web application for finding and adopting pets online.
 
 This is a team project (3 members) for the Software Engineering course. It is built with Java 21 and Spring Boot. Work is tracked on a Kanban board in Jira (project key `PET`).
 
+## Working rules
+
+- No direct pushes to `main`.
+- Every change merges through a pull request approved by another member. The author never approves their own pull request.
+- Once CI exists (PET-15), the pipeline must pass before merging.
+- GitHub branch protection is not available on our free private repository. These rules are enforced by review, not by GitHub.
+
 ## How we work
 
-- All work starts from a Jira card. See [docs/kanban-policies.md](docs/kanban-policies.md) for the board rules.
-- Nobody pushes to `main`. Every change goes through a pull request and needs 1 approval from another member.
+All work starts from a Jira card. See [docs/kanban-policies.md](docs/kanban-policies.md) for the board rules.
 
 ### Branch names
 

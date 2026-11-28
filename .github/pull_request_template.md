@@ -22,3 +22,5 @@ Notes:
 - [ ] Code is readable and has no leftover debug code
 - [ ] Docs are updated if needed
 - [ ] Jira card is moved to In Review
+- [ ] Pipeline passed (once CI exists)
+- [ ] Reviewer: I am not the author of this pull request, and nothing was pushed directly to `main`

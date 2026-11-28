@@ -12,9 +12,11 @@ A work item is one user story or technical task that one member can finish in on
 | --- | --- | --- |
 | Backlog | Any idea or story, ordered by priority | Moves to Ready when it has acceptance criteria, is 1–2 days of work and its dependencies are resolved |
 | Ready | Meets the Ready rule above | A member pulls it into In Progress when they have capacity (WIP limit respected) |
-| In Progress | Pulled by one member; branch named `PET-<n>-short-name`. TDD happens here | Pull request opened, pipeline green, review requested |
-| In Review | Pull request open and pipeline passed | Another member has reviewed and approved; review comments resolved |
-| Done | Pull request merged to `main`, pipeline passed, acceptance criteria met | Final |
+| In Progress | Pulled by one member; branch named `PET-<n>-short-name`. TDD happens here | Pull request opened, pipeline green (once CI exists), review requested |
+| In Review | Pull request open and pipeline passed (once CI exists) | Another member (not the author) has approved; review comments resolved |
+| Done | Pull request merged to `main`, pipeline passed (once CI exists), acceptance criteria met | Final |
+
+Nobody pushes directly to `main`. See the working rules in the [README](../README.md#working-rules). They are enforced by review, not by GitHub.
 
 ## WIP limits
 
