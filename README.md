@@ -1,1 +1,38 @@
-# pet-adoption-site
+# Online Pet Adoption Site
+
+A web application for finding and adopting pets online.
+
+This is a team project (3 members) for the Software Engineering course. It is built with Java 21 and Spring Boot. Work is tracked on a Kanban board in Jira (project key `PET`).
+
+## Working rules
+
+- No direct pushes to `main`.
+- Every change merges through a pull request approved by another member. The author never approves their own pull request.
+- Once CI exists (PET-15), the pipeline must pass before merging.
+- GitHub branch protection is not available on our free private repository. These rules are enforced by review, not by GitHub.
+
+## How we work
+
+All work starts from a Jira card. See [docs/kanban-policies.md](docs/kanban-policies.md) for the board rules.
+
+### Branch names
+
+```
+PET-<n>-short-name
+```
+
+`<n>` is the Jira card number. Use lowercase words joined by `-`. Example: `PET-14-health-endpoint`.
+
+### Commit messages
+
+Every commit message starts with the Jira key, a colon and a short summary:
+
+```
+PET-14: add health endpoint
+```
+
+### Pull requests
+
+- Open a pull request into `main` and fill in the template.
+- Start the title with the Jira key.
+- Move the Jira card to In Review.
