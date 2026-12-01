@@ -19,7 +19,7 @@ Health check: `GET http://localhost:8080/actuator/health` returns `{"status":"UP
 
 - No direct pushes to `main`.
 - Every change merges through a pull request approved by another member. The author never approves their own pull request.
-- Once CI exists (PET-15), the pipeline must pass before merging.
+- The CI pipeline (`.github/workflows/ci.yml`) runs `./mvnw -B verify` on every pull request into `main` and on every push to `main`. It must be green before merging.
 - GitHub branch protection is not available on our free private repository. These rules are enforced by review, not by GitHub.
 
 ## How we work
