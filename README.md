@@ -4,6 +4,17 @@ A web application for finding and adopting pets online.
 
 This is a team project (3 members) for the Software Engineering course. It is built with Java 21 and Spring Boot. Work is tracked on a Kanban board in Jira (project key `PET`).
 
+## Run locally
+
+Requirements: JDK 21. Maven is not needed; the Maven wrapper downloads it.
+
+```
+./mvnw verify          # build and run the tests (Windows: mvnw.cmd verify)
+./mvnw spring-boot:run # start the app on http://localhost:8080
+```
+
+Health check: `GET http://localhost:8080/actuator/health` returns `{"status":"UP"}`.
+
 ## Working rules
 
 - No direct pushes to `main`.
