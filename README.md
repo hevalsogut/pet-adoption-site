@@ -10,7 +10,7 @@ Requirements: JDK 21 and Docker. Maven is not needed; the Maven wrapper download
 
 ```
 ./mvnw verify          # build and run the tests (Windows: mvnw.cmd verify)
-docker compose up -d   # start PostgreSQL 16 on localhost:5432
+docker compose up -d   # start PostgreSQL 16 on localhost:5433
 ./mvnw spring-boot:run # start the app on http://localhost:8080
 ```
 

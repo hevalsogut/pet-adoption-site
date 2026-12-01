@@ -8,7 +8,8 @@ services:
       POSTGRES_USER: petadoption
       POSTGRES_PASSWORD: petadoption
     ports:
-      - "5432:5432"
+      # Host port 5433, so it does not clash with a locally installed PostgreSQL on 5432.
+      - "5433:5432"
     volumes:
       - db-data:/var/lib/postgresql/data
     healthcheck:
