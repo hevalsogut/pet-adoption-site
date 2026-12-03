@@ -6,14 +6,21 @@ This is a team project (3 members) for the Software Engineering course. It is bu
 
 ## Run locally
 
-Requirements: JDK 21. Maven is not needed; the Maven wrapper downloads it.
+Requirements: JDK 21 and Docker. Maven is not needed; the Maven wrapper downloads it.
 
 ```
 ./mvnw verify          # build and run the tests (Windows: mvnw.cmd verify)
+docker compose up -d   # start PostgreSQL 16 on localhost:5433
 ./mvnw spring-boot:run # start the app on http://localhost:8080
 ```
 
 Health check: `GET http://localhost:8080/actuator/health` returns `{"status":"UP"}`.
+
+## Database
+
+- The app uses PostgreSQL 16 with Spring Data JPA. Set `DB_URL`, `DB_USERNAME` and `DB_PASSWORD` to use another database; the defaults match `compose.yaml`.
+- Tests run against in-memory H2 (`src/test/resources/application-test.properties`), so they need no database server. Maven turns on the `test` profile. When you run a test from your IDE, add `-Dspring.profiles.active=test` to its run configuration.
+- Flyway creates and changes the schema from `src/main/resources/db/migration`. To change the schema, add a new file `V<n>__description.sql`. Never edit a migration that is already merged.
 
 ## Working rules
 
