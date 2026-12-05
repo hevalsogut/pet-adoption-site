@@ -1,0 +1,47 @@
+@startuml
+title Application lifecycle (PET-22)
+hide empty description
+
+state Submitted
+state "In Review" as InReview
+state Approved
+state Rejected
+state Withdrawn
+state Closed
+state Finalized
+
+[*] --> Submitted : Applicant submits for an Available animal
+Submitted --> InReview : Staff or Manager starts review
+InReview --> Approved : Staff or Manager approves with reason\nAnimal goes On Hold
+InReview --> Rejected : Staff or Manager rejects with reason
+Approved --> Finalized : Manager finalizes\nAnimal becomes Adopted
+
+Submitted --> Withdrawn : Owner withdraws with reason
+InReview --> Withdrawn : Owner withdraws with reason
+
+Submitted --> Closed : Another application finalizes
+InReview --> Closed : Another application finalizes
+Approved --> Closed : Another application finalizes
+
+Rejected --> [*]
+Withdrawn --> [*]
+Closed --> [*]
+Finalized --> [*]
+
+note right of Closed
+  Closure reason: "animal placed".
+  Submitted, In Review and Approved
+  count as open for this operation.
+end note
+
+note right of Withdrawn
+  Proposed for review:
+  withdrawal is allowed before approval
+  by the owning Applicant only.
+end note
+
+note right of Finalized
+  At most one finalized application per animal.
+  A competing attempt fails with 409.
+end note
+@enduml

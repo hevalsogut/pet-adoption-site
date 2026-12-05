@@ -1,0 +1,76 @@
+@startuml
+title Adoption domain class model (PET-22)
+hide empty methods
+skinparam classAttributeIconSize 0
+
+class Animal {
+  id
+  name
+  species
+  breed
+  age
+  description
+  availability : AnimalStatus
+}
+
+class Application {
+  id
+  status : ApplicationStatus
+  submittedAt
+}
+
+class UserAccount {
+  id
+  role : Role
+}
+
+class StatusChange {
+  id
+  previousStatus
+  newStatus
+  occurredAt
+  reason
+}
+
+enum AnimalStatus {
+  Available
+  On Hold
+  Adopted
+  Unavailable
+}
+
+enum ApplicationStatus {
+  Submitted
+  In Review
+  Approved
+  Rejected
+  Withdrawn
+  Closed
+  Finalized
+}
+
+enum Role {
+  Applicant
+  Staff
+  Manager
+}
+
+Animal "1" -- "0..*" Application : concerns
+UserAccount "1" -- "0..*" Application : submits
+UserAccount "1" -- "0..*" StatusChange : performs
+Animal "0..1" -- "0..*" StatusChange : animal history
+Application "0..1" -- "0..*" StatusChange : application history
+Animal ..> AnimalStatus
+Application ..> ApplicationStatus
+UserAccount ..> Role
+
+note right of StatusChange
+  Each event refers to exactly one
+  Animal or one Application.
+end note
+
+note right of Application
+  Per animal, at most one application
+  may be Finalized.
+end note
+@enduml
