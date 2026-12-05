@@ -1,0 +1,29 @@
+@startuml
+title Animal availability (PET-22)
+hide empty description
+
+state Available
+state "On Hold" as OnHold
+state Adopted
+state Unavailable
+
+[*] --> Available : Staff or Manager creates record
+Available --> OnHold : First application is approved
+OnHold --> Adopted : Manager finalizes an approved application
+Available --> Unavailable : Staff or Manager marks unavailable\nwith reason
+Unavailable --> Available : Staff or Manager restores availability\nwith reason
+OnHold --> Available : Manager releases hold\n[no approved application remains]
+Adopted --> [*]
+
+note right of OnHold
+  Further approvals keep the animal On Hold.
+  Review and rejection alone do not release a hold.
+  OQ-4: manual release is provisional.
+end note
+
+note right of Unavailable
+  A veterinarian can advise Staff.
+  Direct On Hold to Unavailable is not
+  part of the proposed transition set.
+end note
+@enduml
