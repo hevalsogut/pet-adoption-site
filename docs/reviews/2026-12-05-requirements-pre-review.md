@@ -1,27 +1,22 @@
-# PET-24 requirements baseline pre-review
+# PET-24 requirements baseline review
 
 | Item | Record |
 | --- | --- |
 | Date | 2026-12-05 (Europe/Istanbul) |
-| Prepared by | Codex, which also helped draft the baseline |
-| Review status | Preliminary comparison. External reviewer and review date are pending. |
-| Reviewed material | [SRS v1.0 at 9a7264c](https://github.com/hevalsogut/pet-adoption-site/blob/9a7264c30ef7280030323551c07a4c7a003fee18/docs/SRS.md), [prioritized requirements](../prioritized-requirements.md), [simulated open questions](../meetings/open-questions.md), and relevant Jira cards. |
+| Reviewer | Codex, at the request of the Jira assignee. Codex also helped draft the SRS. |
+| Review type | AI-assisted review. Instructor or peer-team review and approval are pending under the current Jira criterion. |
+| Reviewed material | [SRS v1.0 at 9a7264c](https://github.com/hevalsogut/pet-adoption-site/blob/9a7264c30ef7280030323551c07a4c7a003fee18/docs/SRS.md), [prioritized requirements](../prioritized-requirements.md), [simulated open questions](../meetings/open-questions.md), and related Jira cards. |
+| Updated material | [SRS v1.1](../SRS.md) |
 
-All 14 requirements in the prioritized baseline appear in SRS v1.0 and have a traceability entry. The SRS labels the CR-1 through CR-3 decisions as simulated and carries forward the four working assumptions. The findings below are questions and proposed edits for the external reviewer and project team to consider.
+All 14 baseline IDs appear in the SRS with traceability. The SRS carries forward OQ-1 through OQ-4 and identifies the CR-1 through CR-3 decisions as simulated.
 
-## Findings and decision log
+## Findings and decisions
 
-| ID | Evidence and consequence | Proposed action | Team decision |
+| ID | Finding | Decision and reason | SRS action |
 | --- | --- | --- | --- |
-| B-01 | **Applicant visibility.** FR-01 defines a list filter and a by-ID read. The SRS states the PET-33 assumption only for browsing. A direct URL or explicit status filter could expose a record outside the intended Applicant view. | Ask whether Available-only visibility applies to the list and direct lookup. Pending confirmation, test anonymous and Applicant access separately and agree on the response for a known but hidden animal. Preserve the Applicant's access to their own application status. | Pending |
-| B-02 | **Stalled holds.** OQ-4 assumes a Manager will handle stalled placements. The proposed application model in PR #12 has no path to resolve the last Approved application except a successful placement. Manual follow-up alone does not define a transition. | Confirm how Staff should escalate a stalled case and whether a Manager may cancel the approval, with a reason, before making the animal Available again. Document the agreed transition and verify it in the animal and application state models together. | Pending |
-| B-03 | **Rejected finalization audit.** FR-07 requires no application or animal state change on a losing attempt. FR-08 prohibits a status-change entry on failure. PET-45 requires a record of the rejected attempt. The distinction is present in the tickets but left implicit in the SRS. | State that a losing attempt can be logged separately from status-change history. Test that one finalization succeeds, the loser returns 409, the domain state stays consistent, and the rejected attempt is auditable as specified in PET-45. | Pending |
-| B-04 | **Latency measurement.** NFR-02 sets the sample count and p95 target. It does not specify how to keep each submission eligible after earlier samples create open applications or how to handle unsuccessful requests. | Use eligible animals or distinct Applicant/animal pairs for each measured submission. Confirm expected response codes and report any errors alongside p95 so a fast rejection cannot satisfy the submission target. | Pending |
+| B-01 | The provisional Available-only rule did not expressly cover direct lookups or explicit filters. | **Accepted.** Apply the same visibility assumption at each read entry point so changing the lookup method does not expose other records. The final response for known but hidden records remains open. | Clarified the assumption and verification cases for FR-01 and PET-33. |
+| B-02 | A Manager can follow up on a stalled hold, but the current state model has no agreed path for resolving the last Approved application before releasing the hold. | **Accepted as an open requirement.** A cancellation transition would define new product behavior, so it needs confirmation before implementation. | Updated OQ-4 with the unresolved transition and kept manual follow-up as the working assumption. |
+| B-03 | PET-45 calls for a rejected-attempt record, while FR-08 addresses committed status changes. The SRS left the distinction implicit. | **Accepted.** A failed attempt must be auditable without changing application or animal state or adding a status-change entry. | Clarified FR-08 and the FR-07 verification trace for PET-45. |
+| B-04 | NFR-02 did not specify sample eligibility, expected responses, or how errors affect the latency result. | **Accepted.** Fast errors and duplicate applications cannot demonstrate successful browsing or submission performance. | Added eligibility, expected responses, error reporting, and complete-sample criteria to NFR-02 and its test trace. |
 
-## External review handoff
-
-- Select an instructor or another project team and confirm a slot in the 5–11 December review window.
-- Share the SRS and prioritized requirements together. Ask the reviewer to check scope, contradictions, and testability, and to note any issues independently of the suggestions above.
-- Record the reviewer's name or team, date, and findings here. For each finding, record Accepted or Rejected and the reason. Apply accepted changes to the SRS and traceability table, and link the update commit.
-
-No decision on the findings has been recorded yet.
+These decisions apply to this AI-assisted review. Record any external reviewer, date, and additional findings here if an instructor or peer team reviews the baseline.
