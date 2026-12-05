@@ -12,13 +12,13 @@ Available --> OnHold : First application is approved
 OnHold --> Adopted : Manager finalizes an approved application
 Available --> Unavailable : Staff or Manager marks unavailable\nwith reason
 Unavailable --> Available : Staff or Manager restores availability\nwith reason
-OnHold --> Available : Manager releases hold\n[no approved application remains]
 Adopted --> [*]
 
 note right of OnHold
   Further approvals keep the animal On Hold.
   Review and rejection alone do not release a hold.
-  OQ-4: manual release is provisional.
+  OQ-4: hold release needs a policy for
+  resolving the last approved application.
 end note
 
 note right of Unavailable

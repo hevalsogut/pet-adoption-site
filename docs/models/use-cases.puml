@@ -16,6 +16,7 @@ rectangle "Online Pet Adoption Site" {
   usecase "Review and decide application" as Review
   usecase "Record targeted veterinary input" as Input
   usecase "Finalize placement" as Finalize
+  usecase "Verify veterinary outcome" as VerifyInput
   usecase "Close competing applications" as Close
   usecase "View shelter history" as History
 }
@@ -30,11 +31,12 @@ Staff -- Input
 Staff -- History
 Manager -- Maintain
 Manager -- Review
-Manager -- Input
+Manager -- VerifyInput
 Manager -- History
 Manager -- Finalize
 Finalize ..> Close : <<include>>
 Input ..> Review : <<extend>>\n[flagged case]
+VerifyInput ..> Finalize : <<extend>>\n[check requested]
 Vet .. Staff : provides clinical advice
 
 note right of Vet
