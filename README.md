@@ -20,7 +20,7 @@ Health check: `GET http://localhost:8080/actuator/health` returns `{"status":"UP
 
 - The API uses HTTP Basic login. `/actuator/health` and the API documentation are public; every other request needs a login.
 - Swagger UI: http://localhost:8080/swagger-ui.html. Press **Authorize** and enter one of the accounts below. `GET /api/me` shows who you are logged in as.
-- Synthetic accounts, one per role:
+- Users are stored in the `app_user` table with BCrypt-hashed passwords. Migration `V2__create_app_user_table.sql` seeds three synthetic accounts, one per role (no real data):
 
   | Username | Password | Role |
   | --- | --- | --- |
@@ -28,7 +28,7 @@ Health check: `GET http://localhost:8080/actuator/health` returns `{"status":"UP
   | `staff` | `staff` | STAFF |
   | `manager` | `manager` | MANAGER |
 
-  Change the passwords with `APPLICANT_PASSWORD`, `STAFF_PASSWORD` and `MANAGER_PASSWORD`. The defaults are for local use only.
+  These passwords are for development and testing only.
 - A request without valid login gets `401`. A logged-in user whose role is not allowed gets `403`. Restrict an endpoint to roles with `@PreAuthorize`, for example `@PreAuthorize("hasRole('MANAGER')")`.
 
 ## Database
