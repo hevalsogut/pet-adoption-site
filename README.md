@@ -16,6 +16,21 @@ docker compose up -d   # start PostgreSQL 16 on localhost:5433
 
 Health check: `GET http://localhost:8080/actuator/health` returns `{"status":"UP"}`.
 
+## Login and API documentation
+
+- The API uses HTTP Basic login. `/actuator/health` and the API documentation are public; every other request needs a login.
+- Swagger UI: http://localhost:8080/swagger-ui.html. Press **Authorize** and enter one of the accounts below. `GET /api/me` shows who you are logged in as.
+- Users are stored in the `app_user` table with BCrypt-hashed passwords. Migration `V2__create_app_user_table.sql` seeds three synthetic accounts, one per role (no real data):
+
+  | Username | Password | Role |
+  | --- | --- | --- |
+  | `applicant` | `applicant` | APPLICANT |
+  | `staff` | `staff` | STAFF |
+  | `manager` | `manager` | MANAGER |
+
+  These passwords are for development and testing only.
+- A request without valid login gets `401`. A logged-in user whose role is not allowed gets `403`. Restrict an endpoint to roles with `@PreAuthorize`, for example `@PreAuthorize("hasRole('MANAGER')")`.
+
 ## Database
 
 - The app uses PostgreSQL 16 with Spring Data JPA. Set `DB_URL`, `DB_USERNAME` and `DB_PASSWORD` to use another database; the defaults match `compose.yaml`.
