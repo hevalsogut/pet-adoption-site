@@ -30,6 +30,16 @@ Health check: `GET http://localhost:8080/actuator/health` returns `{"status":"UP
 
   These passwords are for development and testing only.
 - A request without valid login gets `401`. A logged-in user whose role is not allowed gets `403`. Restrict an endpoint to roles with `@PreAuthorize`, for example `@PreAuthorize("hasRole('MANAGER')")`.
+- Exception: for an endpoint that takes a validated request body (`@Valid`), put the role rule in `SecurityConfig` instead. Spring validates the body before `@PreAuthorize` runs, so a forbidden user would get `400` instead of `403`.
+
+## API
+
+| Method and path | Roles | Result |
+| --- | --- | --- |
+| `POST /api/animals` | Staff, Manager | `201` with the new animal, which starts as `AVAILABLE` |
+| `PUT /api/animals/{id}` | Staff, Manager | `200` with the updated animal. The status does not change. Unknown id: `404` |
+
+Invalid input returns `400` with a problem response (RFC 9457). Its `errors` field names each invalid field, for example `{"name": "is required"}`.
 
 ## Database
 

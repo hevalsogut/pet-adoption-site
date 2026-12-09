@@ -2,6 +2,7 @@ package com.petadoption.security;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -37,6 +38,10 @@ public class SecurityConfig {
 		http
 			.authorizeHttpRequests(auth -> auth
 				.requestMatchers(PUBLIC_PATHS).permitAll()
+				// Animal writes (PET-32). Checked here rather than with @PreAuthorize, so a forbidden
+				// user gets 403 before the request body is validated (which would give 400).
+				.requestMatchers(HttpMethod.POST, "/api/animals").hasAnyRole("STAFF", "MANAGER")
+				.requestMatchers(HttpMethod.PUT, "/api/animals/*").hasAnyRole("STAFF", "MANAGER")
 				.anyRequest().authenticated())
 			.httpBasic(Customizer.withDefaults())
 			// Stateless REST API with HTTP Basic: no session cookie, so CSRF protection is not needed.
