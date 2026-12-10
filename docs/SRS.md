@@ -5,6 +5,7 @@
 | Version | Date | Jira | Changes |
 | --- | --- | --- | --- |
 | 1.0 | 2026-12-05 | PET-21 | First baseline for peer review. Carries forward the 14 IDs from the prioritized requirements and adds verification traceability. |
+| 1.1 | 2026-12-05 | PET-24 | Clarified provisional animal visibility, stalled hold handling, rejected finalization auditing, and how to measure latency. |
 
 Sources: [prioritized requirements](prioritized-requirements.md), [simulated client meeting](meetings/2026-12-02-first-client-meeting.md), [open questions](meetings/open-questions.md), and Jira MVP epics PET-7 through PET-11. Record subsequent baseline changes in this table and update the affected verification entries.
 
@@ -35,7 +36,7 @@ The course MVP includes animal records and availability, submission and withdraw
 | FR-05 | Must | Staff or Managers can move Submitted applications to In Review, then approve or reject with a reason. Approval makes the animal On Hold. Record decision actor, time, and reason. Missing reasons and invalid source states cannot save a decision. |
 | FR-06 | Must | Only a Manager can finalize, and only an Approved application is eligible. One transaction makes the application Finalized and the animal Adopted, closes other open applications with the reason “animal placed,” and persists the history. |
 | FR-07 | Must | At most one application per animal can be Finalized. Given competing finalization requests, exactly one succeeds and the other returns 409 without changing application or animal state. |
-| FR-08 | Must | Store old and new status, actor, timestamp, and reason for each committed status change in the same transaction. Staff and Managers can read application and animal history newest first. Applicants can read only their own application history. A failed change creates no status-change entry. |
+| FR-08 | Must | Store old and new status, actor, timestamp, and reason for each committed status change in the same transaction. Staff and Managers can read application and animal history newest first. Applicants can read only their own application history. A failed change creates no status-change entry. Record the rejected second finalization required by PET-45 as a separate audit event. This event must not change the animal or application state. |
 | FR-09 | Must | Enforce Applicant, Staff, and Manager permissions. Protected actions return 401 without valid credentials and 403 when the role lacks permission. Integration tests use synthetic accounts. |
 | FR-10 | Should | Staff can record a targeted veterinary check's outcome for Managers to consult before finalization. Routine cases proceed through the standard workflow. Apply the provisional OQ-2 trigger until confirmed. |
 
@@ -46,7 +47,7 @@ The **simulated shelter manager** accepted CR-1 (FR-03), CR-2 (FR-05), and CR-3 
 | ID | Priority | Specification |
 | --- | --- | --- |
 | NFR-01 | Must | Prevent Applicants from accessing another person's application, status, or history. Use synthetic records and accounts in tests and seed data. |
-| NFR-02 | Should | Measure browsing and submission p95 latency in the test environment: warm up with 100 seeded animals and 100 seeded applications, run 30 sequential requests per operation, and record the environment. The provisional target is p95 at or below one second per operation. |
+| NFR-02 | Should | Measure browsing and submission p95 latency in the test environment: seed 100 animals and 100 applications, warm up, then run 30 sequential measured requests per operation. Use eligible, distinct Applicant/animal pairs for the measured submissions. Expect 200 for browsing and 201 for submission. Calculate p95 from successful samples and report errors and the sample count alongside it. A run with fewer than 30 successful samples per operation does not establish compliance. Record the environment. The provisional target is p95 at or below one second per operation. |
 | NFR-03 | Should | A reviewer following the README can authenticate and perform browsing, submission, review, and finalization through Swagger UI with the corresponding roles. |
 | NFR-04 | Must | A clean checkout builds and tests with the documented JDK and Maven wrapper. PR CI runs the same Maven verification before merge. |
 
@@ -57,9 +58,9 @@ The **simulated shelter manager** accepted CR-1 (FR-03), CR-2 (FR-05), and CR-3 
 | OQ-1 | Which data is required at submission? | Collect contact details and the selected animal. Staff can request case-specific information later. |
 | OQ-2 | What triggers a veterinary check and who records it? | Staff request input for a flagged health or care concern, record the result, and make it available to the Manager before finalization. |
 | OQ-3 | What review turnaround can applicants expect? | Acknowledge submission immediately, show its status, and leave a deadline open until shelter capacity is confirmed. |
-| OQ-4 | How long can an animal remain On Hold, and how is a stalled placement released? | Keep On Hold while Staff follow up. The Manager handles stalled holds manually while the time limit and release rule are confirmed. |
+| OQ-4 | How long can an animal remain On Hold, and how is a stalled placement released? | Keep On Hold while Staff follow up. The Manager follows up manually. The time limit and the transition for resolving the last Approved application remain open. That transition must be agreed before adding a release from On Hold. |
 
-Under PET-33, the provisional visibility rule lets Applicants browse Available animals and continue to see their own application statuses after availability changes. PET-22 specifies the state models, including withdrawal eligibility and which states count as open.
+Under PET-33, apply the provisional Available-only visibility rule for Applicants to lists, explicitly filtered lists, and direct lookups by ID. Staff and Managers can view other statuses. Applicants can continue to see their own application statuses after an animal's availability changes. Keep the hidden-record response open for confirmation under PET-33. PET-22 specifies the state models, including withdrawal eligibility and which states count as open.
 
 ## Requirements traceability
 
@@ -67,17 +68,17 @@ Under PET-33, the provisional visibility rule lets Applicants browse Available a
 
 | Requirement | Jira stories or verification tasks | Test or check | Evidence state |
 | --- | --- | --- | --- |
-| FR-01 | PET-31, PET-32, PET-33 | Create, edit, persist, list with and without filter, get by ID, and reject invalid input or an unknown ID. | Planned |
+| FR-01 | PET-31, PET-32, PET-33 | Create, edit, persist, list with and without filter, get by ID, and reject invalid input or an unknown ID. Check Applicant visibility for unfiltered lists, requested filters, and direct lookups. | Planned |
 | FR-02 | PET-22, PET-34 | Table-driven tests for every allowed and forbidden transition, including Unavailable with reason. | Planned |
 | FR-03 | PET-36, PET-47 | 201 and history for valid submissions. Reject unavailable animals and duplicate open applications without creating rows. | Planned |
 | FR-04 | PET-35, PET-37, PET-38, PET-44 | Test owner and other Applicant, permissible and forbidden withdrawal states, and visible closure reason. | Planned |
 | FR-05 | PET-40, PET-41, PET-42, PET-47 | Test legal decisions, mandatory reasons, unauthorized roles, On Hold on approval, and persisted audit details. | Planned |
 | FR-06 | PET-43, PET-44, PET-50 | Test Manager-only finalization and Luna's competing applications, including transactional closure and history. | Planned |
-| FR-07 | PET-45, PET-46, PET-50 | Test sequential double finalization, concurrent requests, 409 for the loser, and exactly one Finalized record. | Planned |
+| FR-07 | PET-45, PET-46, PET-50 | Test sequential double finalization, concurrent requests, 409 for the loser, exactly one Finalized record, and the rejected-attempt audit required by PET-45. | Planned |
 | FR-08 | PET-47, PET-48, PET-50 | Test success and rollback, newest-first ordering, per-animal and per-application history, and owner-only access for Applicants. | Planned |
 | FR-09 | PET-39 | Integration tests verify 401, 403, permitted actions for all roles, and unauthenticated access to health. | Planned |
 | FR-10 | PET-9, PET-51 | Walk through a flagged and a routine case. Check that the Manager can retrieve the recorded outcome for the flagged case. Add a dedicated verification ticket if prioritized for implementation. | Planned |
 | NFR-01 | PET-38, PET-39, PET-48, PET-51 | Attempt cross-Applicant access and inspect seed accounts and fixtures for synthetic data. | Planned |
-| NFR-02 | PET-51 | Record per-operation p95, test data, and the execution environment against the proposed target. | Planned |
+| NFR-02 | PET-51 | Record per-operation p95, successful sample counts, errors, test data, and environment against the proposed target. | Planned |
 | NFR-03 | PET-39, PET-51 | Complete the core adoption scenario in Swagger UI as Applicant, Staff, and Manager. | Planned |
 | NFR-04 | PET-15, PET-51, PET-53 | Run the Maven wrapper from a clean checkout and verify the [PR CI workflow](../.github/workflows/ci.yml). Capture an independent setup result in PET-53. | CI workflow exists. Independent setup check planned. |
