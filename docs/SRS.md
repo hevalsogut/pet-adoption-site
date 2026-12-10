@@ -6,6 +6,7 @@
 | --- | --- | --- | --- |
 | 1.0 | 2026-12-05 | PET-21 | First baseline for peer review. Carries forward the 14 IDs from the prioritized requirements and adds verification traceability. |
 | 1.1 | 2026-12-05 | PET-24 | Clarified provisional animal visibility, stalled hold handling, rejected finalization auditing, and how to measure latency. |
+| 1.2 | 2026-12-10 | PET-49 | Added coverage reporting and recorded the proposed target for core logic. |
 
 Sources: [prioritized requirements](prioritized-requirements.md), [simulated client meeting](meetings/2026-12-02-first-client-meeting.md), [open questions](meetings/open-questions.md), and Jira MVP epics PET-7 through PET-11. Record subsequent baseline changes in this table and update the affected verification entries.
 
@@ -50,6 +51,12 @@ The **simulated shelter manager** accepted CR-1 (FR-03), CR-2 (FR-05), and CR-3 
 | NFR-02 | Should | Measure browsing and submission p95 latency in the test environment: seed 100 animals and 100 applications, warm up, then run 30 sequential measured requests per operation. Use eligible, distinct Applicant/animal pairs for the measured submissions. Expect 200 for browsing and 201 for submission. Calculate p95 from successful samples and report errors and the sample count alongside it. A run with fewer than 30 successful samples per operation does not establish compliance. Record the environment. The provisional target is p95 at or below one second per operation. |
 | NFR-03 | Should | A reviewer following the README can authenticate and perform browsing, submission, review, and finalization through Swagger UI with the corresponding roles. |
 | NFR-04 | Must | A clean checkout builds and tests with the documented JDK and Maven wrapper. PR CI runs the same Maven verification before merge. |
+
+### Core logic coverage
+
+Under PET-49, run `./mvnw -B verify` to generate the JaCoCo HTML and XML reports in `target/site/jacoco/`. CI publishes that directory as the `jacoco-coverage` artifact. Record covered and total lines and branches from the report in each weekly snapshot.
+
+The proposed target is at least **80% line coverage and 70% branch coverage** for the core adoption logic, subject to team agreement. Track the animal records and availability rules, application and placement decisions, and status history as their production code becomes available. Identify which code is included in each weekly snapshot. Framework setup and generated code are outside this target. CI generates the report without applying a threshold while the proposal is under review.
 
 ## Open questions and working assumptions
 
