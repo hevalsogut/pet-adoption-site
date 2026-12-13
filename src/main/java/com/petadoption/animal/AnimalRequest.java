@@ -7,7 +7,7 @@ import jakarta.validation.constraints.Size;
 
 /**
  * Body for creating or editing an animal. Status is not part of it: a new animal is always
- * Available, and status changes follow the state model (PET-34). Limits match the pet table.
+ * Available, and status changes follow the state model (AnimalStatus). Limits match the pet table.
  */
 public record AnimalRequest(
 		@Schema(example = "Luna")

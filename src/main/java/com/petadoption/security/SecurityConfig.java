@@ -38,9 +38,10 @@ public class SecurityConfig {
 		http
 			.authorizeHttpRequests(auth -> auth
 				.requestMatchers(PUBLIC_PATHS).permitAll()
-				// Animal writes (PET-32). Checked here rather than with @PreAuthorize, so a forbidden
+				// Animal writes (PET-32, PET-34). Checked here rather than with @PreAuthorize, so a forbidden
 				// user gets 403 before the request body is validated (which would give 400).
-				.requestMatchers(HttpMethod.POST, "/api/animals").hasAnyRole("STAFF", "MANAGER")
+				.requestMatchers(HttpMethod.POST, "/api/animals", "/api/animals/*/unavailable",
+						"/api/animals/*/available").hasAnyRole("STAFF", "MANAGER")
 				.requestMatchers(HttpMethod.PUT, "/api/animals/*").hasAnyRole("STAFF", "MANAGER")
 				.anyRequest().authenticated())
 			.httpBasic(Customizer.withDefaults())

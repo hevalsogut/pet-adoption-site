@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import com.petadoption.animal.AnimalNotFoundException;
+import com.petadoption.animal.InvalidAnimalStatusTransitionException;
 
 /**
  * Turns request errors into RFC 9457 problem responses, so every endpoint reports them the same way.
@@ -48,6 +49,13 @@ public class ApiExceptionHandler {
 	ProblemDetail notFound(AnimalNotFoundException exception) {
 		ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, exception.getMessage());
 		problem.setTitle("Not found");
+		return problem;
+	}
+
+	@ExceptionHandler(InvalidAnimalStatusTransitionException.class)
+	ProblemDetail forbiddenStatusChange(InvalidAnimalStatusTransitionException exception) {
+		ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
+		problem.setTitle("Status change not allowed");
 		return problem;
 	}
 

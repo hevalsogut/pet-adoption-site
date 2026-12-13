@@ -53,8 +53,7 @@ class AnimalRepositoryTests {
 	@Test
 	void storesEveryStatusByName() {
 		for (AnimalStatus status : AnimalStatus.values()) {
-			Animal animal = new Animal("Pamuk " + status, "RABBIT", null, null, null);
-			animal.setStatus(status);
+			Animal animal = TestAnimals.inStatus("Pamuk " + status, status);
 			Long id = animalRepository.saveAndFlush(animal).getId();
 
 			String stored = jdbcTemplate.queryForObject(
@@ -67,9 +66,7 @@ class AnimalRepositoryTests {
 	@Test
 	void findsAnimalsByStatus() {
 		Animal available = animalRepository.save(new Animal("Karabaş", "DOG", null, null, null));
-		Animal adopted = new Animal("Tekir", "CAT", null, null, null);
-		adopted.setStatus(AnimalStatus.ADOPTED);
-		animalRepository.save(adopted);
+		Animal adopted = animalRepository.save(TestAnimals.inStatus("Tekir", AnimalStatus.ADOPTED));
 		entityManager.flush();
 
 		assertThat(animalRepository.findByStatus(AnimalStatus.AVAILABLE))

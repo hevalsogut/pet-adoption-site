@@ -37,7 +37,7 @@ public class AnimalBrowseController {
 		List<Animal> animals = status == null
 				? animalRepository.findAll()
 				: animalRepository.findByStatus(status);
-		return animals.stream().map(AnimalResponse::from).toList();
+		return animals.stream().map(animal -> toResponse(animal, authentication)).toList();
 	}
 
 	@GetMapping("/{id}")
@@ -45,7 +45,13 @@ public class AnimalBrowseController {
 		Optional<Animal> animal = canSeeAllStatuses(authentication)
 				? animalRepository.findById(id)
 				: animalRepository.findByIdAndStatus(id, AnimalStatus.AVAILABLE);
-		return ResponseEntity.of(animal.map(AnimalResponse::from));
+		return ResponseEntity.of(animal.map(found -> toResponse(found, authentication)));
+	}
+
+	private AnimalResponse toResponse(Animal animal, Authentication authentication) {
+		return canSeeAllStatuses(authentication)
+				? AnimalResponse.forStaff(animal)
+				: AnimalResponse.forApplicant(animal);
 	}
 
 	private boolean canSeeAllStatuses(Authentication authentication) {
