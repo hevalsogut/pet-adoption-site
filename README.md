@@ -38,6 +38,10 @@ Health check: `GET http://localhost:8080/actuator/health` returns `{"status":"UP
 | --- | --- | --- |
 | `POST /api/animals` | Staff, Manager | `201` with the new animal, which starts as `AVAILABLE` |
 | `PUT /api/animals/{id}` | Staff, Manager | `200` with the updated animal. The status does not change. Unknown id: `404` |
+| `POST /api/animals/{id}/unavailable` | Staff, Manager | `200`. Changes an `AVAILABLE` animal to `UNAVAILABLE`. Body: `{"reason": "..."}` (required) |
+| `POST /api/animals/{id}/available` | Staff, Manager | `200`. Changes an `UNAVAILABLE` animal back to `AVAILABLE`. Body: `{"reason": "..."}` (required) |
+
+Status changes follow the [animal state model](docs/models/animal-state.puml). A change that it does not allow returns `409` and changes nothing. Only Staff and Managers see the reason (`statusReason`), because it can contain health details.
 
 Invalid input returns `400` with a problem response (RFC 9457). Its `errors` field names each invalid field, for example `{"name": "is required"}`.
 

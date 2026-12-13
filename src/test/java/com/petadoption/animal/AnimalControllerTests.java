@@ -170,7 +170,7 @@ class AnimalControllerTests {
 	@Test
 	void editDoesNotChangeTheStatus() throws Exception {
 		Animal animal = savedAnimal();
-		animal.setStatus(AnimalStatus.ON_HOLD);
+		animal.changeStatus(AnimalStatus.ON_HOLD, "Application approved");
 		animalRepository.flush();
 
 		mockMvc.perform(json(put("/api/animals/{id}", animal.getId()), """

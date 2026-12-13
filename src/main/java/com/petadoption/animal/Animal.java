@@ -42,6 +42,9 @@ public class Animal {
 	@Column(nullable = false, length = 20)
 	private AnimalStatus status = AnimalStatus.AVAILABLE;
 
+	@Column(name = "status_reason", length = 500)
+	private String statusReason;
+
 	@Column(name = "created_at", nullable = false, updatable = false)
 	private LocalDateTime createdAt;
 
@@ -112,12 +115,21 @@ public class Animal {
 		return status;
 	}
 
+	/** Why the animal has its current status. Null if the status has never changed. */
+	public String getStatusReason() {
+		return statusReason;
+	}
+
 	/**
-	 * Sets the status without checking the state model. The transition rules come in PET-34;
-	 * until then, only tests and that service should call this.
+	 * Changes the status and records why. This is the only way to change it, so the state model
+	 * always applies. A forbidden change throws and leaves the animal as it was.
 	 */
-	public void setStatus(AnimalStatus status) {
-		this.status = status;
+	public void changeStatus(AnimalStatus newStatus, String reason) {
+		if (!status.canChangeTo(newStatus)) {
+			throw new InvalidAnimalStatusTransitionException(status, newStatus);
+		}
+		this.status = newStatus;
+		this.statusReason = reason;
 	}
 
 	public LocalDateTime getCreatedAt() {
