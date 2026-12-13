@@ -9,6 +9,10 @@ WIP limits: In Progress 3, In Review 2. See [../kanban-policies.md](../kanban-po
 
 Every week, before the weekly improvement meeting. One member collects the numbers and fills in [weekly-report-template.md](weekly-report-template.md). The report is saved as `docs/metrics/reports/YYYY-MM-DD.md` (the Monday of that week) and merged through a pull request like any other change.
 
+## Analyses
+
+- [Waiting in In Review](bottleneck-analysis-in-review.md): bottleneck, improvement action and measured effect (PET-30)
+
 ## Metrics
 
 Run the queries in Jira: **Filters → Advanced issue search**, switch to JQL.
