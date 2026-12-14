@@ -1,4 +1,6 @@
 HELP.md
+# Local Docker Compose overrides; may contain passwords.
+.env
 target/
 .mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/

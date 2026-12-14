@@ -1,22 +1,40 @@
-# Local PostgreSQL 16 for development: docker compose up -d
-# The app service is added when the app is containerised.
+# The application and PostgreSQL 16 together: docker compose up -d --build
+# Only the database, for running the app from the IDE or ./mvnw spring-boot:run: docker compose up -d db
+# Every setting below can be overridden with an environment variable or a .env file next to this file.
 services:
   db:
     image: postgres:16
     environment:
-      POSTGRES_DB: petadoption
-      POSTGRES_USER: petadoption
-      POSTGRES_PASSWORD: petadoption
+      POSTGRES_DB: ${DB_NAME:-petadoption}
+      POSTGRES_USER: ${DB_USERNAME:-petadoption}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-petadoption}
     ports:
       # Host port 5433, so it does not clash with a locally installed PostgreSQL on 5432.
-      - "5433:5432"
+      - "${DB_PORT:-5433}:5432"
     volumes:
       - db-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U petadoption -d petadoption"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
       timeout: 5s
       retries: 10
+
+  app:
+    build: .
+    image: pet-adoption:${APP_VERSION:-local}
+    environment:
+      # Inside the Compose network the database is reached by its service name on port 5432.
+      DB_URL: jdbc:postgresql://db:5432/${DB_NAME:-petadoption}
+      DB_USERNAME: ${DB_USERNAME:-petadoption}
+      DB_PASSWORD: ${DB_PASSWORD:-petadoption}
+      JAVA_TOOL_OPTIONS: ${JAVA_TOOL_OPTIONS:--Xmx512m}
+    ports:
+      - "${APP_PORT:-8080}:8080"
+    depends_on:
+      # Flyway migrates at start-up, so the database must accept connections first.
+      db:
+        condition: service_healthy
+    restart: unless-stopped
 
 volumes:
   db-data:
