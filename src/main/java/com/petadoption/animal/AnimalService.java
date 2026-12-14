@@ -3,13 +3,18 @@ package com.petadoption.animal;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.petadoption.history.StatusHistoryService;
+
 @Service
 public class AnimalService {
 
 	private final AnimalRepository animalRepository;
 
-	public AnimalService(AnimalRepository animalRepository) {
+	private final StatusHistoryService statusHistory;
+
+	public AnimalService(AnimalRepository animalRepository, StatusHistoryService statusHistory) {
 		this.animalRepository = animalRepository;
+		this.statusHistory = statusHistory;
 	}
 
 	/** Creates an animal. It starts as Available (FR-01). */
@@ -32,19 +37,22 @@ public class AnimalService {
 		return animal;
 	}
 
-	/** Takes an Available animal off the list, for example at a veterinarian's request (FR-02). */
+	/**
+	 * Takes an Available animal off the list, for example at a veterinarian's request (FR-02). The change
+	 * is recorded in the status history with the signed-in user (FR-08).
+	 */
 	@Transactional
 	public Animal markUnavailable(Long id, String reason) {
 		Animal animal = findForUpdate(id);
-		animal.changeStatus(AnimalStatus.UNAVAILABLE, reason);
+		statusHistory.changeAnimalStatus(animal, AnimalStatus.UNAVAILABLE, reason);
 		return animal;
 	}
 
-	/** Makes an Unavailable animal Available again (FR-02). */
+	/** Makes an Unavailable animal Available again (FR-02), and records it in the status history. */
 	@Transactional
 	public Animal restoreAvailability(Long id, String reason) {
 		Animal animal = findForUpdate(id);
-		animal.changeStatus(AnimalStatus.AVAILABLE, reason);
+		statusHistory.changeAnimalStatus(animal, AnimalStatus.AVAILABLE, reason);
 		return animal;
 	}
 
