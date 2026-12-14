@@ -4,17 +4,54 @@ A web application for finding and adopting pets online.
 
 This is a team project (3 members) for the Software Engineering course. It is built with Java 21 and Spring Boot. Work is tracked on a Kanban board in Jira (project key `PET`).
 
-## Run locally
+## Run with Docker
+
+Requirements: Docker with Docker Compose (for example Docker Desktop). Java and Maven are not needed on your machine.
+
+```
+docker compose up -d --build   # build the app image, then start PostgreSQL 16 and the app
+docker compose ps              # both services should be running; db shows "healthy"
+docker compose logs -f app     # follow the app log; stop following with Ctrl+C
+```
+
+The first build downloads the dependencies and takes a few minutes. Later builds reuse them.
+
+When the log shows `Started PetAdoptionApplication`, the app is on http://localhost:8080. Health check: `GET http://localhost:8080/actuator/health` returns `{"status":"UP"}`.
+
+```
+docker compose down      # stop both services; the data stays in the db-data volume
+docker compose down -v   # stop them and delete the data as well
+```
+
+### Configuration
+
+The app reads its settings from environment variables. `compose.yaml` passes them in. Every value has a development default, and you can override it in your shell or in a `.env` file next to `compose.yaml`. Never commit a `.env` file.
+
+| Variable | Default | Used for |
+| --- | --- | --- |
+| `DB_NAME` | `petadoption` | Database name |
+| `DB_USERNAME` | `petadoption` | Database user |
+| `DB_PASSWORD` | `petadoption` | Database password. Set your own outside development. |
+| `DB_PORT` | `5433` | Database port on your machine. 5433 avoids a PostgreSQL that is already installed on 5432. |
+| `APP_PORT` | `8080` | App port on your machine |
+| `APP_VERSION` | `local` | Tag of the built image, `pet-adoption:<APP_VERSION>` |
+| `JAVA_TOOL_OPTIONS` | `-Xmx512m` | JVM flags |
+
+Inside Compose the app connects to the database as `jdbc:postgresql://db:5432/<DB_NAME>`. Outside Compose, set `DB_URL` yourself. The defaults in `application.properties` point to `localhost:5433`.
+
+The image can also be built without Compose: `docker build -t pet-adoption .`. The `Dockerfile` does not run the tests, because CI runs them first.
+
+## Run for development
 
 Requirements: JDK 21 and Docker. Maven is not needed; the Maven wrapper downloads it.
 
 ```
-./mvnw verify          # build and run the tests (Windows: mvnw.cmd verify)
-docker compose up -d   # start PostgreSQL 16 on localhost:5433
-./mvnw spring-boot:run # start the app on http://localhost:8080
+./mvnw verify            # build and run the tests (Windows: mvnw.cmd verify)
+docker compose up -d db  # start only PostgreSQL 16 on localhost:5433
+./mvnw spring-boot:run   # start the app on http://localhost:8080
 ```
 
-Health check: `GET http://localhost:8080/actuator/health` returns `{"status":"UP"}`.
+Start only `db` here. If the app container is also running, it already uses port 8080. Stop it with `docker compose stop app`.
 
 ## Login and API documentation
 
@@ -47,7 +84,7 @@ Invalid input returns `400` with a problem response (RFC 9457). Its `errors` fie
 
 ## Database
 
-- The app uses PostgreSQL 16 with Spring Data JPA. Set `DB_URL`, `DB_USERNAME` and `DB_PASSWORD` to use another database; the defaults match `compose.yaml`.
+- The app uses PostgreSQL 16 with Spring Data JPA. Set `DB_URL`, `DB_USERNAME` and `DB_PASSWORD` to use another database. The defaults match the `db` service in `compose.yaml`.
 - Tests run against in-memory H2 (`src/test/resources/application-test.properties`), so they need no database server. Maven turns on the `test` profile. When you run a test from your IDE, add `-Dspring.profiles.active=test` to its run configuration.
 - Flyway creates and changes the schema from `src/main/resources/db/migration`. To change the schema, add a new file `V<n>__description.sql`. Never edit a migration that is already merged.
 
