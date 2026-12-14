@@ -21,7 +21,9 @@ services:
 
   app:
     build: .
-    image: pet-adoption:${APP_VERSION:-local}
+    # A local build is tagged pet-adoption:local. The test environment sets APP_IMAGE and APP_VERSION
+    # to run a released image instead (scripts/deploy-test.sh, docs/deployment.md).
+    image: ${APP_IMAGE:-pet-adoption}:${APP_VERSION:-local}
     environment:
       # Inside the Compose network the database is reached by its service name on port 5432.
       DB_URL: jdbc:postgresql://db:5432/${DB_NAME:-petadoption}

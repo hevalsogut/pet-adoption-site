@@ -1,0 +1,104 @@
+# PET-18: a release tag on main builds a versioned image, deploys it to a test environment with
+# Docker Compose, runs the /actuator/health smoke test and, only if that passes, publishes the image.
+# Release: git tag v1.2.3 <commit on main> && git push origin v1.2.3   (see docs/deployment.md)
+# A pull request that changes the release files runs the same steps as a rehearsal, without publishing.
+name: Release
+
+on:
+  push:
+    tags: ['v*.*.*']
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/release.yml
+      - scripts/**
+      - deploy/**
+      - Dockerfile
+      - compose.yaml
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/hevalsogut/pet-adoption-site
+
+jobs:
+  release:
+    name: Build, deploy to test and publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Read the version from the tag
+        id: version
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+            echo "version=0.0.0-pr${{ github.event.number }}" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          tag="${GITHUB_REF_NAME}"
+          if [[ ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Tag $tag is not of the form v<major>.<minor>.<patch>."
+            exit 1
+          fi
+          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Check that the tagged commit is on main
+        if: github.event_name == 'push'
+        run: |
+          git fetch --no-tags origin main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::Release tags must point to a commit on main. $GITHUB_SHA is not on main."
+            exit 1
+          fi
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Build and run tests
+        run: ./mvnw -B verify
+
+      - name: Build the versioned image
+        run: |
+          docker build \
+            --label "org.opencontainers.image.version=${{ steps.version.outputs.version }}" \
+            --label "org.opencontainers.image.revision=${GITHUB_SHA}" \
+            --label "org.opencontainers.image.source=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" \
+            -t "${IMAGE}:${{ steps.version.outputs.version }}" .
+
+      - name: Deploy to the test environment and run the smoke test
+        run: scripts/deploy-test.sh "${{ steps.version.outputs.version }}"
+
+      - name: Show the test environment logs
+        if: failure()
+        run: docker compose -p pet-adoption-test --env-file deploy/test.env logs --tail 200 || true
+
+      - name: Log in to GitHub Container Registry
+        if: github.event_name == 'push'
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish the image
+        if: github.event_name == 'push'
+        run: docker push "${IMAGE}:${{ steps.version.outputs.version }}"
+
+      - name: Remove the test environment
+        if: always()
+        run: docker compose -p pet-adoption-test --env-file deploy/test.env down -v || true
