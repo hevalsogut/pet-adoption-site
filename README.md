@@ -41,6 +41,10 @@ Inside Compose the app connects to the database as `jdbc:postgresql://db:5432/<D
 
 The image can also be built without Compose: `docker build -t pet-adoption .`. The `Dockerfile` does not run the tests, because CI runs them first.
 
+### Releases and the test environment
+
+A tag `v<major>.<minor>.<patch>` on `main` starts `.github/workflows/release.yml`. The workflow builds the versioned image, deploys it to the test environment with Docker Compose, smoke tests `/actuator/health`, and then publishes the image to GitHub Container Registry. To deploy a version by hand, run `scripts/deploy-test.sh <version>`. Release, deployment and rollback steps are in [docs/deployment.md](docs/deployment.md).
+
 ## Run for development
 
 Requirements: JDK 21 and Docker. Maven is not needed; the Maven wrapper downloads it.
