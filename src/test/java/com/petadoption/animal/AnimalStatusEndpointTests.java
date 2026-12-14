@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
@@ -53,6 +54,11 @@ class AnimalStatusEndpointTests {
 			.andExpect(jsonPath("$.statusReason").value("Veterinarian request: recovering from surgery"));
 
 		assertStored(id, "UNAVAILABLE", "Veterinarian request: recovering from surgery");
+		assertThat(history(id)).singleElement().satisfies(entry -> assertThat(entry)
+			.containsEntry("previous_status", "AVAILABLE")
+			.containsEntry("new_status", "UNAVAILABLE")
+			.containsEntry("reason", "Veterinarian request: recovering from surgery")
+			.containsEntry("actor", user));
 	}
 
 	@ParameterizedTest
@@ -68,6 +74,10 @@ class AnimalStatusEndpointTests {
 			.andExpect(jsonPath("$.statusReason").value("Recovered"));
 
 		assertStored(id, "AVAILABLE", "Recovered");
+		assertThat(history(id)).singleElement().satisfies(entry -> assertThat(entry)
+			.containsEntry("previous_status", "UNAVAILABLE")
+			.containsEntry("new_status", "AVAILABLE")
+			.containsEntry("actor", user));
 	}
 
 	@ParameterizedTest(name = "{0} animal to {1}")
@@ -85,6 +95,7 @@ class AnimalStatusEndpointTests {
 			.andExpect(jsonPath("$.detail").isString());
 
 		assertThat(row(id)).isEqualTo(before);
+		assertThat(history(id)).isEmpty();
 	}
 
 	@ParameterizedTest
@@ -127,6 +138,7 @@ class AnimalStatusEndpointTests {
 			.andExpect(status().isForbidden());
 
 		assertThat(row(id)).isEqualTo(before);
+		assertThat(history(id)).isEmpty();
 	}
 
 	@ParameterizedTest
@@ -164,6 +176,16 @@ class AnimalStatusEndpointTests {
 	private Map<String, Object> row(Long id) {
 		animalRepository.flush();
 		return jdbcTemplate.queryForMap("SELECT * FROM pet WHERE id = ?", id);
+	}
+
+	/** The animal's status history (PET-47), oldest first, with the actor's username. */
+	private List<Map<String, Object>> history(Long id) {
+		animalRepository.flush();
+		return jdbcTemplate.queryForList("""
+				SELECT c.previous_status, c.new_status, c.reason, u.username AS actor
+				FROM status_change c JOIN app_user u ON u.id = c.actor_id
+				WHERE c.animal_id = ? ORDER BY c.id
+				""", id);
 	}
 
 	private void assertStored(Long id, String status, String reason) {
