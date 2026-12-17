@@ -43,6 +43,8 @@ public class SecurityConfig {
 				.requestMatchers(HttpMethod.POST, "/api/animals", "/api/animals/*/unavailable",
 						"/api/animals/*/available").hasAnyRole("STAFF", "MANAGER")
 				.requestMatchers(HttpMethod.PUT, "/api/animals/*").hasAnyRole("STAFF", "MANAGER")
+				// Submitting an application (PET-36), for the same reason.
+				.requestMatchers(HttpMethod.POST, "/api/applications").hasRole("APPLICANT")
 				.anyRequest().authenticated())
 			.httpBasic(Customizer.withDefaults())
 			// Stateless REST API with HTTP Basic: no session cookie, so CSRF protection is not needed.

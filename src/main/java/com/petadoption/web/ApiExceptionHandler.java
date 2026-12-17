@@ -14,6 +14,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import com.petadoption.animal.AnimalNotFoundException;
 import com.petadoption.animal.InvalidAnimalStatusTransitionException;
+import com.petadoption.application.AnimalNotAvailableException;
+import com.petadoption.application.DuplicateOpenApplicationException;
 import com.petadoption.application.InvalidApplicationStatusTransitionException;
 
 /**
@@ -58,6 +60,13 @@ public class ApiExceptionHandler {
 	ProblemDetail forbiddenStatusChange(RuntimeException exception) {
 		ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
 		problem.setTitle("Status change not allowed");
+		return problem;
+	}
+
+	@ExceptionHandler({ AnimalNotAvailableException.class, DuplicateOpenApplicationException.class })
+	ProblemDetail applicationRefused(RuntimeException exception) {
+		ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
+		problem.setTitle("Application not accepted");
 		return problem;
 	}
 

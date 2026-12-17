@@ -15,4 +15,8 @@ public interface AdoptionApplicationRepository extends JpaRepository<AdoptionApp
 
 	boolean existsByIdAndApplicantId(Long id, Long applicantId);
 
+	/** Whether the applicant already has an open application for the animal (PET-36). */
+	boolean existsByAnimalIdAndApplicantIdAndStatusIn(Long animalId, Long applicantId,
+			Collection<ApplicationStatus> statuses);
+
 }
