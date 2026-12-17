@@ -17,7 +17,7 @@ The candidate requirements CR-1 to CR-3 from the [simulated client meeting on 2 
 
 | Request ID | Date | Requester | Reason | Affected requirements | Impact | Decision | Implementation status |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| CHG-1 | 2026-12-17 | Course instructor: change challenge in the course guide, Topic 16 ("an additional staff review criterion or approval step before placement") | The shelter must confirm that the applicant's home is suitable before an animal is held for them. Today an application can be approved with only a free-text reason. | FR-05 (changed), FR-11 (new), FR-08 (history of the approval is unchanged) | Medium. Changes the approve rule that is already implemented and merged (PET-41). One new endpoint, four new fields on the application, one migration. See the [impact analysis](#chg-1-impact-analysis). | **Approved.** An instructor-issued change challenge counts as an approved change. Presented to the simulated client in the week 3 client meeting on 18 December (PET-59). | SRS 1.3 and models updated (PET-25). Code and regression tests: PET-72, planned |
+| CHG-1 | 2026-12-17 | Course instructor: change challenge in the course guide, Topic 16 ("an additional staff review criterion or approval step before placement") | The shelter must confirm that the applicant's home is suitable before an animal is held for them. Today an application can be approved with only a free-text reason. | FR-05 (changed), FR-11 (new), FR-08 (history of the approval is unchanged) | Medium. Changes the approve rule that is already implemented and merged (PET-41). One new endpoint, four new fields on the application, one migration. See the [impact analysis](#chg-1-impact-analysis). | **Approved.** An instructor-issued change challenge counts as an approved change. Presentation to the simulated client is planned for the week 3 client meeting on 18 December (PET-59). This entry is updated when the meeting record exists. | SRS 1.3 and models updated (PET-25). Code and regression tests: PET-72, planned |
 
 ## CHG-1: home check before approval
 
@@ -43,7 +43,7 @@ The change modifies a rule that is already implemented: approval (FR-05, PET-41,
 | Requirements | FR-10 | Unchanged. The veterinary check stays a targeted, separate check before finalization |
 | Models | [Application state](models/application-state.puml) | The In Review → Approved transition gets the guard "home check passed" and a self-transition for recording the check |
 | Models | [Domain classes](models/domain-class.puml) | `Application` gets the home check fields and the `HomeCheckResult` enum |
-| Models | [Use cases](models/use-cases.puml) | New use case "Record home check" for Staff and Managers, included by approval |
+| Models | [Use cases](models/use-cases.puml) | New use case "Record home check" for Staff and Managers, recorded separately. A recorded Passed home check is a precondition for approval, noted on "Review and decide application" |
 | Stories | PET-41 (Done) | The approve rule it implemented changes. Not reopened; the change is done in PET-72 |
 | Stories | PET-72 (Veli) | Implements CHG-1 with tests |
 | Stories | PET-43, PET-44, PET-45, PET-46, PET-50 | Their tests and scenarios approve applications, so the setup must record a passed home check first |
