@@ -2,8 +2,14 @@ package com.petadoption.application;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import jakarta.persistence.LockModeType;
 
 public interface AdoptionApplicationRepository extends JpaRepository<AdoptionApplication, Long> {
 
@@ -18,5 +24,9 @@ public interface AdoptionApplicationRepository extends JpaRepository<AdoptionApp
 	/** Whether the applicant already has an open application for the animal (PET-36). */
 	boolean existsByAnimalIdAndApplicantIdAndStatusIn(Long animalId, Long applicantId,
 			Collection<ApplicationStatus> statuses);
+
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	@Query("select a from AdoptionApplication a where a.id = :id")
+	Optional<AdoptionApplication> findByIdForUpdate(@Param("id") Long id);
 
 }
