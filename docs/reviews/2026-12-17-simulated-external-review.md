@@ -34,3 +34,12 @@ The dispositions below are recommendations from the simulation. Team decisions a
 ## Handoff
 
 If SRS v1.3 changes these findings, compare the new revision and update the affected follow-up cards. PET-73 still requires feedback from an eligible source under its own acceptance criteria.
+
+## SRS v1.3 follow-up
+
+On 17 December 2026, Codex compared [SRS v1.3](https://github.com/hevalsogut/pet-adoption-site/blob/f388596fa7710f3f8f33fe089a7dbddeef1da7fb/docs/SRS.md) with the reviewed v1.2. CHG-1 adds a recorded Passed home check as an approval precondition, introduces FR-11, and maps its verification to PET-72. Rejection still requires a reason and needs no home check. The new rule is documented and testable, with implementation and regression evidence pending in PET-72.
+
+- R-01 and R-02 remain applicable. CHG-1 leaves competing closures and single finalization unchanged.
+- R-03 remains open. The veterinary check is separate from the home check and still follows OQ-2.
+- R-04 and R-05 remain applicable. The usability threshold remains open, and the traceability table identifies the new test cases as planned.
+- The usability run and approval scenarios should record a Passed home check before approval once PET-72 is available.
