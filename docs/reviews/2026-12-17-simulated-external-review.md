@@ -5,7 +5,7 @@
 | Date | 17 December 2026 (Europe/Istanbul) |
 | Reviewer | Codex, simulating an external reviewer at Veli's request. Codex previously helped prepare the SRS. |
 | Baseline | [SRS v1.2 at 9428d12](https://github.com/hevalsogut/pet-adoption-site/blob/9428d1255006c3f0ee832e7bf4c010f2fb8aa9bf/docs/SRS.md) and its referenced models and Jira cards. |
-| Review status | Simulated review complete. Instructor or peer-team review under PET-60 is pending. |
+| Review status | Simulated review complete. On 17 December 2026, Veli reported that the instructor accepted the simulation for PET-60. |
 
 ## Review against the seven criteria
 
@@ -33,4 +33,4 @@ The dispositions below are recommendations from the simulation. Team decisions a
 
 ## Handoff
 
-Repeat this review on SRS v1.3 after PET-70. Record the instructor or peer-team reviewer, date, actual findings, and the team's decisions. Treat the findings above as preparation for that review. PET-73 requires real feedback for its change source.
+If SRS v1.3 changes these findings, compare the new revision and update the affected follow-up cards. PET-73 still requires feedback from an eligible source under its own acceptance criteria.
