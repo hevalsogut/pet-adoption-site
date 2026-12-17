@@ -1,0 +1,34 @@
+package com.petadoption.application;
+
+import jakarta.validation.Valid;
+
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/applications")
+public class ApplicationDecisionController {
+
+	private final ApplicationDecisionService decisions;
+
+	public ApplicationDecisionController(ApplicationDecisionService decisions) {
+		this.decisions = decisions;
+	}
+
+	@PostMapping("/{id}/approve")
+	public DecisionResponse approve(@PathVariable("id") Long id, @Valid @RequestBody ApplicationDecisionRequest request) {
+		return DecisionResponse.from(decisions.approve(id, request.reason()));
+	}
+
+	public record DecisionResponse(Long id, ApplicationStatus status, String statusReason) {
+
+		static DecisionResponse from(AdoptionApplication application) {
+			return new DecisionResponse(application.getId(), application.getStatus(), application.getStatusReason());
+		}
+
+	}
+
+}
