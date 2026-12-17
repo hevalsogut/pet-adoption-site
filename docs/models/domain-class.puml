@@ -1,5 +1,5 @@
 @startuml
-title Adoption domain class model (PET-22)
+title Adoption domain class model (PET-22, CHG-1 in PET-25)
 hide empty methods
 skinparam classAttributeIconSize 0
 
@@ -17,6 +17,10 @@ class Application {
   id
   status : ApplicationStatus
   submittedAt
+  homeCheckResult : HomeCheckResult [0..1]
+  homeCheckNote [0..1]
+  homeCheckBy : UserAccount [0..1]
+  homeCheckAt [0..1]
 }
 
 class UserAccount {
@@ -49,6 +53,11 @@ enum ApplicationStatus {
   Finalized
 }
 
+enum HomeCheckResult {
+  Passed
+  Failed
+}
+
 enum Role {
   Applicant
   Staff
@@ -62,6 +71,7 @@ Animal "0..1" -- "0..*" StatusChange : animal history
 Application "0..1" -- "0..*" StatusChange : application history
 Animal ..> AnimalStatus
 Application ..> ApplicationStatus
+Application ..> HomeCheckResult
 UserAccount ..> Role
 
 note right of StatusChange
