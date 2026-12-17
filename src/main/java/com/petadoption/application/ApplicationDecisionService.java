@@ -37,6 +37,13 @@ public class ApplicationDecisionService {
 		return application;
 	}
 
+	@Transactional
+	public AdoptionApplication reject(Long id, String reason) {
+		AdoptionApplication application = findForDecision(id);
+		history.changeApplicationStatus(application, ApplicationStatus.REJECTED, reason);
+		return application;
+	}
+
 	private AdoptionApplication findForDecision(Long id) {
 		return applications.findByIdForUpdate(id)
 			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
