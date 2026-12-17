@@ -23,6 +23,11 @@ public class ApplicationDecisionController {
 		return DecisionResponse.from(decisions.approve(id, request.reason()));
 	}
 
+	@PostMapping("/{id}/reject")
+	public DecisionResponse reject(@PathVariable("id") Long id, @Valid @RequestBody ApplicationDecisionRequest request) {
+		return DecisionResponse.from(decisions.reject(id, request.reason()));
+	}
+
 	public record DecisionResponse(Long id, ApplicationStatus status, String statusReason) {
 
 		static DecisionResponse from(AdoptionApplication application) {
