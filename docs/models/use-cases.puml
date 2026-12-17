@@ -19,6 +19,9 @@ rectangle "Online Pet Adoption Site" {
   usecase "Finalize placement" as Finalize
   usecase "Verify veterinary outcome" as VerifyInput
   usecase "Close competing applications" as Close
+  note "CHG-1: approval needs a Passed home check,\nrecorded separately while In Review.\nRejection needs no home check." as HomeCheckRule
+  Review .. HomeCheckRule
+  HomeCheck .. HomeCheckRule
   usecase "View shelter history" as History
 }
 
@@ -38,7 +41,6 @@ Manager -- VerifyInput
 Manager -- History
 Manager -- Finalize
 Finalize ..> Close : <<include>>
-Review ..> HomeCheck : <<include>>\n[before approval]
 Input ..> Review : <<extend>>\n[flagged case]
 VerifyInput ..> Finalize : <<extend>>\n[check requested]
 Vet .. Staff : provides clinical advice
