@@ -9,6 +9,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.util.List;
 import java.util.Map;
 
+import jakarta.persistence.EntityManager;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -48,6 +50,9 @@ class ApplicationReviewEndpointTests {
 
 	@Autowired
 	private JdbcTemplate jdbcTemplate;
+
+	@Autowired
+	private EntityManager entityManager;
 
 	private Animal animal;
 
@@ -123,11 +128,14 @@ class ApplicationReviewEndpointTests {
 		return applications.saveAndFlush(TestApplications.inStatus(animal, applicant, status)).getId();
 	}
 
+	// The request runs in the test's transaction, so write pending changes before reading through JDBC.
 	private String storedStatus(Long id) {
+		entityManager.flush();
 		return jdbcTemplate.queryForObject("SELECT status FROM adoption_application WHERE id = ?", String.class, id);
 	}
 
 	private List<Map<String, Object>> history(Long id) {
+		entityManager.flush();
 		return jdbcTemplate.queryForList("""
 				SELECT s.previous_status, s.new_status, s.occurred_at, u.username AS actor
 				FROM status_change s JOIN app_user u ON u.id = s.actor_id
