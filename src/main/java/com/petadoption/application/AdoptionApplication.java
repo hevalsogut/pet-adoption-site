@@ -53,7 +53,7 @@ public class AdoptionApplication {
 		// For JPA.
 	}
 
-	/** A new application starts as Submitted. Whether the animal can take applications is checked in PET-36. */
+	/** A new application starts as Submitted. ApplicationService.submit checks that the animal can take it. */
 	public AdoptionApplication(Animal animal, UserAccount applicant) {
 		this.animal = animal;
 		this.applicant = applicant;
