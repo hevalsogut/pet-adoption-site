@@ -14,9 +14,64 @@ A work item is one user story or technical task that one member can finish in on
 | Ready | Meets the Ready rule above | A member pulls it into In Progress when they have capacity (WIP limit respected) |
 | In Progress | Pulled by one member; branch named `PET-<n>-short-name`. TDD happens here | Pull request opened, pipeline green (once CI exists), review requested |
 | In Review | Pull request open and pipeline passed (once CI exists) | Another member (not the author) has approved; review comments resolved |
-| Done | Pull request merged to `main`, pipeline passed (once CI exists), acceptance criteria met | Final |
+| Done | The card meets the [Definition of Done](#definition-of-done) (code complete) | Final |
 
 Nobody pushes directly to `main`. See the working rules in the [README](../README.md#working-rules). They are enforced by review, not by GitHub.
+
+## Definition of Done
+
+PET-65. The course guide (section 11) asks for an agreed Definition of Done. It has two levels: a card is **code complete** when it can move to Done, and a version is **release ready** when it can be tagged and shown to the client.
+
+### Code complete (card → Done)
+
+A card moves to Done only when all of these are true:
+
+1. **Acceptance criteria met.** Every criterion on the Jira card is met, and the pull request lists each one with the test, file or check that shows it.
+2. **Relevant tests pass.** New or changed behaviour has automated tests. For code cards, the failing test is committed and run before the implementation (TDD), and the red and green output is saved in `docs/tdd-evidence/`. Documentation-only cards need no tests, but their links and IDs are checked.
+3. **Reviewed by another member.** At least one member other than the author approved the pull request, on its last commit, and no review still requests changes. If a commit is pushed after the approval, the author asks for a new approval before merging.
+4. **CI green.** The `Build and test` check passed on the last commit of the pull request, and the CI run on `main` after the merge passed as well. A red `main` is fixed before any new card is pulled.
+5. **Documentation updated.** The README API table, the SRS traceability, the models or `docs/deployment.md` are updated when the change affects them.
+6. **No unresolved critical defect.** A critical defect breaks a Must requirement, loses or corrupts data, shows an applicant another person's data, or breaks the build or a deployment. Known critical defects in the changed area are fixed or have their own card in Ready with an owner. Defects are recorded in the defect log (PET-69).
+7. **Merged by the rules.** The pull request is merged into `main` through GitHub, in the order of the Jira "Depends on" links, on the day it is approved. The person who merges first checks items 3 and 4 on the pull request page.
+
+### Release ready (version → tag)
+
+A version is release ready when, in addition:
+
+1. Every card in the version is code complete, and `main` is green.
+2. The release workflow passed: the tests, the test deployment with Docker Compose and the smoke test on `/actuator/health` (see [deployment](deployment.md)).
+3. The non-functional checks planned for the version (SRS NFR-01 to NFR-04) were run and their results recorded (PET-51).
+4. The rollback to the previous version was rehearsed with this release (PET-52).
+5. The release notes list the cards, the requirement IDs and any known defects.
+
+### Deployment policy
+
+- Only a version tag `vX.Y.Z` on a commit of `main` is released. The release workflow builds and tests it, deploys it to the test environment and runs the smoke test. The image is published only after the smoke test passes.
+- A failed deployment rolls back to the previous version. A tag is never moved or reused; a broken release is fixed on `main` and released as the next patch version.
+- The test environment holds synthetic data only. There is no production environment in this course project.
+- The release candidate is tagged `v1.0.0-rc1` (PET-52). The release workflow accepts only `vX.Y.Z` tags today, so PET-52 extends it to candidate tags first. The final release `v1.0.0` (PET-54) must be release ready.
+
+### Agreement and changes
+
+All three members agree to this Definition of Done. The agreement is recorded as the approvals of the pull request that added it (PET-65): Heval and Veli approve it, and Hasan is its author.
+
+Every later change to the Definition of Done is made through a pull request and recorded here with the date and the reason.
+
+| Date | Card | Change | Reason |
+| --- | --- | --- | --- |
+| 2026-12-19 | PET-65 | First version | Required by the course guide. The Done column rule alone did not cover review, documentation and defects, and two pull requests had been merged without an approval. |
+
+### Exceptions
+
+A pull request that did not meet the review rule is recorded here, with its follow-up. The check is: an approval by another member, on the merged commit, before the merge. All merged pull requests up to #38 were checked on 18 December 2026; three did not meet it.
+
+| Pull request | What happened | Follow-up |
+| --- | --- | --- |
+| [#23](https://github.com/hevalsogut/pet-adoption-site/pull/23) (PET-18, release workflow) | Merged by its author on 14 December, 20 minutes after it was opened, with no review. CI and the release rehearsal had passed. | Retrospective review by another member on the pull request (PET-65). Its result and any follow-up card are recorded below. |
+| [#31](https://github.com/hevalsogut/pet-adoption-site/pull/31) (PET-25, CHG-1) | Merged by its author on 17 December, four minutes after Veli requested changes, with no approval. | The requested changes were made in [#33](https://github.com/hevalsogut/pet-adoption-site/pull/33), which Veli approved before it was merged. The pre-merge check in item 7 was added because of this case. |
+| [#10](https://github.com/hevalsogut/pet-adoption-site/pull/10) (PET-39, security) | Heval approved on 5 December. A later commit the same morning moved the users into the `app_user` table (V2 migration). The pull request was merged on 9 December without a new approval of that commit. | The merge came before the rule that a commit after an approval needs a new approval, which was agreed on 17 December ([flow report for the week of 7 December](metrics/reports/2026-12-07.md)). The commit is reviewed together with #23. |
+
+Retrospective review of #23: _pending_.
 
 ## WIP limits
 
