@@ -18,8 +18,9 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 
 /**
- * Applicants apply for animals (FR-03) and see their own applications (FR-04). The role rule for
- * submitting is in SecurityConfig, so a forbidden user gets 403 before the body is validated.
+ * Applicants apply for animals (FR-03), see their own applications and withdraw them (FR-04). The role
+ * rules for submitting and withdrawing are in SecurityConfig, so a forbidden user gets 403 before the
+ * body is validated.
  */
 @RestController
 @RequestMapping("/api/applications")
@@ -46,6 +47,19 @@ public class ApplicationController {
 	public ResponseEntity<ApplicationResponse> submit(@Valid @RequestBody ApplicationRequest request) {
 		AdoptionApplication application = applicationService.submit(request.animalId());
 		return ResponseEntity.status(HttpStatus.CREATED).body(ApplicationResponse.from(application));
+	}
+
+	@PostMapping("/{id}/withdraw")
+	@Operation(summary = "Withdraw your own Submitted or In Review application, with a reason (Applicant)")
+	@ApiResponse(responseCode = "200", description = "The application is Withdrawn; the reason is its statusReason")
+	@ApiResponse(responseCode = "400", description = "reason is missing, blank or longer than 500 characters; nothing is saved")
+	@ApiResponse(responseCode = "403", description = "Role is not Applicant")
+	@ApiResponse(responseCode = "404", description = "No application has this id, or it belongs to another applicant")
+	@ApiResponse(responseCode = "409",
+			description = "The application is not Submitted or In Review; nothing is changed")
+	public ApplicationResponse withdraw(@PathVariable("id") Long id,
+			@Valid @RequestBody ApplicationWithdrawalRequest request) {
+		return ApplicationResponse.from(applicationService.withdraw(id, request.reason()));
 	}
 
 	@GetMapping("/mine")

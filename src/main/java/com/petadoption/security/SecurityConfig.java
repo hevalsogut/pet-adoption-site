@@ -45,6 +45,8 @@ public class SecurityConfig {
 				.requestMatchers(HttpMethod.PUT, "/api/animals/*").hasAnyRole("STAFF", "MANAGER")
 				// Submitting an application (PET-36), for the same reason.
 				.requestMatchers(HttpMethod.POST, "/api/applications").hasRole("APPLICANT")
+				// Withdrawing an own application (PET-37), for the same reason.
+				.requestMatchers(HttpMethod.POST, "/api/applications/*/withdraw").hasRole("APPLICANT")
 				.requestMatchers(HttpMethod.POST, "/api/applications/*/approve", "/api/applications/*/reject")
 					.hasAnyRole("STAFF", "MANAGER")
 				.anyRequest().authenticated())
