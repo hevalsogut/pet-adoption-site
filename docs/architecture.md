@@ -66,7 +66,8 @@ All endpoints are under `/api`, take and return JSON, and need HTTP Basic creden
 | `POST /api/animals`, `PUT /api/animals/{id}` | Staff, Manager | Create and edit an animal | FR-01 |
 | `POST /api/animals/{id}/unavailable`, `/available` | Staff, Manager | Change availability with a reason | FR-02 |
 | `POST /api/applications` | Applicant | Apply for an Available animal | FR-03 |
-| `GET /api/applications/mine`, `GET /api/applications/{id}` | Applicant (own only), Staff, Manager | Track applications | FR-04 |
+| `GET /api/applications/mine` | Applicant | List your own applications | FR-04 |
+| `GET /api/applications/{id}` | Applicant (own only), Staff, Manager | Read one application | FR-04 |
 | `POST /api/applications/{id}/withdraw` | Applicant (owner) | Withdraw with a reason | FR-04 |
 | `POST /api/applications/{id}/review` | Staff, Manager | Start the review | FR-05 |
 | `POST /api/applications/{id}/approve`, `/reject` | Staff, Manager | Decide with a reason | FR-05 |
@@ -82,15 +83,17 @@ Status codes are the same across the interface: 200 or 201 on success, 400 for i
 
 **Context.** Two people can change the same application or animal at the same time: two Staff members decide on one application, an applicant withdraws while Staff approve, or two Managers finalize competing applications for one animal (FR-07). Each change reads the current status, checks the state model and writes the new status. Without control, both requests can read the same old status and both succeed.
 
-**Decision.** Every service method that changes a status first loads the row with `findByIdForUpdate` (`PESSIMISTIC_WRITE`, `SELECT ... FOR UPDATE`). The lock is held until the transaction ends. A second request waits, then reads the committed new status, and the state model rejects it with 409. When a use case changes both rows, it always locks the application first and then the animal, so two use cases cannot deadlock each other.
+**Decision.** Every service method that changes a status first loads the row with `findByIdForUpdate` (`PESSIMISTIC_WRITE`, `SELECT ... FOR UPDATE`). The lock is held until the transaction ends. A second request on the same row waits, then checks its rules against the committed state. If its transition is no longer allowed, it gets 409, for example a second review start or finalizing an application that is already Finalized. If it is still allowed, it succeeds: approving a second application for an animal that is already On Hold keeps the hold (`ApplicationApprovalEndpointTests.aSecondApprovalOnTheSameAnimalKeepsItsExistingHold`).
+
+**Lock order.** Today approval and finalization lock the application and then its animal, and no use case locks two applications, so no lock cycle is possible. That changes with PET-44: finalizing A must also close B, which locks B's row while A's transaction holds the animal. A transaction that approves or finalizes B holds B and waits for the animal, so the two transactions deadlock. PostgreSQL then aborts one of them with an error instead of the expected 409. Before PET-44 merges, approval and finalization must therefore lock **the animal first, then the applications in id order**. Every path that follows this order is protected against lock-order deadlocks.
 
 | Alternative | For | Against |
 | --- | --- | --- |
-| **Pessimistic lock (chosen)** | The second request sees the real current state and gets the same 409 as a sequential request, with no extra code path. Simple to test (`ApplicationReviewConcurrencyTests`, `AnimalConcurrencyTests`). | Requests on the same row wait for each other. A fixed lock order is needed to avoid deadlocks. Every write path must remember to use `findByIdForUpdate`. |
+| **Pessimistic lock (chosen)** | The second request is checked against the real current state, so it gets the same answer as a sequential request, with no extra code path. Simple to test (`ApplicationReviewConcurrencyTests`, `AnimalConcurrencyTests`). | Requests on the same row wait for each other. Every path that locks more than one row must follow the same order (above). Every write path must remember to use `findByIdForUpdate`. |
 | Optimistic locking (`@Version`) | No waiting. Also catches a write path that forgot to lock. | The loser fails at commit with `OptimisticLockException`, which must be mapped to 409. A client can retry and then hit the state model anyway. Needs a migration for the version column. |
 | Database constraints only | The database guarantees the rule even for direct SQL. | Covers only rules that fit a constraint, such as one Finalized application per animal. It cannot express transitions. |
 
-**Trade-off.** We accept short waits on one row, which is fine at shelter scale (NFR-02 measures it), in exchange for the same simple 409 behaviour in the sequential and the concurrent case. The other two are added where they help. PET-45 adds a database constraint for at most one Finalized application per animal. PET-46 adds a version field and a test with two simultaneous finalizations, as a second line of defence. With both in place, a missed lock still cannot produce two placements.
+**Trade-off.** We accept short waits on one row, which is fine at shelter scale (NFR-02 measures it), and the discipline of one lock order. In exchange, a concurrent request behaves exactly like a sequential one. The other two are added where they help. PET-45 adds a database constraint for at most one Finalized application per animal. PET-46 adds a version field and a test with two simultaneous finalizations, as a second line of defence. With both in place, a missed lock still cannot produce two placements.
 
 ### D2. Role rules in `SecurityConfig` for requests with a body, `@PreAuthorize` otherwise
 
@@ -150,8 +153,10 @@ flowchart LR
     jira["Jira card PET-n<br/>In Progress"] --> branch["Branch PET-n-...<br/>commits 'PET-n: ...'"]
     branch --> pr["Pull request<br/>'PET-n: ...'"]
     pr --> ci["GitHub Actions CI<br/>Maven verify: JUnit + JaCoCo"]
-    ci -- "green + approval" --> main["Merge to main<br/>card to Done"]
-    main --> tag["Tag vX.Y.Z"]
+    ci -- "green + approval" --> merge["Merge to main"]
+    merge --> mainci["CI on main<br/>green"]
+    mainci --> done["Card to Done"]
+    mainci --> tag["Tag vX.Y.Z"]
     tag --> rel["Release workflow<br/>verify, Docker image"]
     rel --> test["Compose test environment<br/>smoke test, rollback"]
     test -- "smoke test passed" --> ghcr["GHCR image :X.Y.Z"]
@@ -160,7 +165,7 @@ flowchart LR
 1. A member moves a Ready card to In Progress and creates the branch `PET-n-short-name`. Every commit starts with `PET-n: `.
 2. The pull request title starts with the key, its description links the card, and the card moves to In Review.
 3. GitHub Actions runs `./mvnw -B verify`. Maven runs the JUnit tests and JaCoCo, and the reports are uploaded.
-4. After an approval on the last commit and a green check, the author merges and moves the card to Done. CI runs again on `main`.
+4. After an approval on the last commit and a green check, the author merges. CI runs again on `main`, and only when that run is green does the card move to Done (Definition of Done, item 4).
 5. To release, a member tags a commit of `main`. The release workflow verifies it again, builds the image, deploys it to the Compose test environment and runs the smoke test. Only then does it push the image to GHCR. A failed smoke test rolls back to the previous version and publishes nothing.
 
 Known limits: GitHub branch protection is not available on the free private repository, so the merge rules are enforced by review (see the [Definition of Done](kanban-policies.md#definition-of-done)). The release workflow accepts only `vX.Y.Z` tags so far; PET-52 extends it for the release candidate and fixes a known rollback defect in `deploy-test.sh`.
