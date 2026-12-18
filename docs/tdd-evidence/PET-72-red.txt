@@ -1,0 +1,30 @@
+PET-72 red run, 19 December 2026 (Europe/Istanbul)
+Test revision: 364ddca7f94124878ab687611a10f1872e8fc4c4
+Command: mvnw.cmd -B -ntp test -Dtest=ApplicationHomeCheckEndpointTests,ApplicationApprovalEndpointTests
+Exit code: 1
+
+Relevant Maven output:
+[ERROR]   ApplicationApprovalEndpointTests.aSecondApprovalOnTheSameAnimalKeepsItsExistingHold:40 Status expected:<200> but was:<404>
+[ERROR]   ApplicationApprovalEndpointTests.approvalChangesBothStatusesAndRecordsTheActor:20 Status expected:<200> but was:<404>
+[ERROR]   ApplicationApprovalEndpointTests.approvalChangesBothStatusesAndRecordsTheActor:20 Status expected:<200> but was:<404>
+[ERROR]   ApplicationApprovalEndpointTests.unavailableAnimalRollsBackApplicationAndHistory:51 Status expected:<200> but was:<404>
+[ERROR]   ApplicationHomeCheckEndpointTests.aFailedReplacementSupersedesAnEarlierPass:80 Status expected:<200> but was:<404>
+[ERROR]   ApplicationHomeCheckEndpointTests.aPassedReplacementAllowsApproval:66 Status expected:<200> but was:<404>
+[ERROR]   ApplicationHomeCheckEndpointTests.approvingWithoutAHomeCheckChangesNothing:29 Status expected:<409> but was:<200>
+[ERROR]   ApplicationHomeCheckEndpointTests.authorizedReviewerStoresResultNoteActorAndTime:44 Status expected:<200> but was:<404>
+[ERROR]   ApplicationHomeCheckEndpointTests.authorizedReviewerStoresResultNoteActorAndTime:44 Status expected:<200> but was:<404>
+[ERROR]   ApplicationHomeCheckEndpointTests.failedHomeCheckBlocksApprovalWithoutRejectingTheApplication:35 Status expected:<200> but was:<404>
+[ERROR]   ApplicationHomeCheckEndpointTests.invalidRequestDoesNotReplaceAnExistingResult:102 Status expected:<200> but was:<404>
+[ERROR]   ApplicationHomeCheckEndpointTests.invalidRequestDoesNotReplaceAnExistingResult:102 Status expected:<200> but was:<404>
+[ERROR]   ApplicationHomeCheckEndpointTests.invalidRequestDoesNotReplaceAnExistingResult:102 Status expected:<200> but was:<404>
+[ERROR]   ApplicationHomeCheckEndpointTests.invalidRequestDoesNotReplaceAnExistingResult:102 Status expected:<200> but was:<404>
+[ERROR]   ApplicationHomeCheckEndpointTests.invalidRequestDoesNotReplaceAnExistingResult:102 Status expected:<200> but was:<404>
+[ERROR]   ApplicationHomeCheckEndpointTests.onlyAuthorizedRolesCanRecordAndReadTheHomeCheck:111 Status expected:<403> but was:<404>
+[ERROR]   ApplicationHomeCheckEndpointTests.recordingOutsideInReviewChangesNothing:140 Status expected:<409> but was:<404>
+[ERROR]   ApplicationHomeCheckEndpointTests.recordingOutsideInReviewChangesNothing:140 Status expected:<409> but was:<404>
+[ERROR]   ApplicationHomeCheckEndpointTests.recordingOutsideInReviewChangesNothing:140 Status expected:<409> but was:<404>
+[ERROR]   ApplicationHomeCheckEndpointTests.recordingOutsideInReviewChangesNothing:140 Status expected:<409> but was:<404>
+[ERROR]   ApplicationHomeCheckEndpointTests.recordingOutsideInReviewChangesNothing:140 Status expected:<409> but was:<404>
+[ERROR]   ApplicationHomeCheckEndpointTests.recordingOutsideInReviewChangesNothing:140 Status expected:<409> but was:<404>
+[ERROR]   ApplicationHomeCheckEndpointTests.rejectionStillWorksAfterAFailedHomeCheck:88 Status expected:<200> but was:<404>
+[ERROR] Tests run: 29, Failures: 23, Errors: 0, Skipped: 0

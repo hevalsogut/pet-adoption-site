@@ -4,6 +4,7 @@ import jakarta.validation.Valid;
 
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -16,6 +17,12 @@ public class ApplicationDecisionController {
 
 	public ApplicationDecisionController(ApplicationDecisionService decisions) {
 		this.decisions = decisions;
+	}
+
+	@PutMapping("/{id}/home-check")
+	public ApplicationResponse recordHomeCheck(@PathVariable("id") Long id,
+			@Valid @RequestBody ApplicationHomeCheckRequest request) {
+		return decisions.recordHomeCheck(id, HomeCheckResult.valueOf(request.result()), request.note());
 	}
 
 	@PostMapping("/{id}/approve")

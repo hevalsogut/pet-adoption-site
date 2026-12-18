@@ -18,7 +18,7 @@ The candidate requirements CR-1 to CR-3 from the [simulated client meeting on 2 
 
 | Request ID | Date | Requester | Reason | Affected requirements | Impact | Decision | Implementation status |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| CHG-1 | 2026-12-17 | Course instructor: change challenge in the course guide, Topic 16 ("an additional staff review criterion or approval step before placement") | The shelter must confirm that the applicant's home is suitable before an animal is held for them. Today an application can be approved with only a free-text reason. | FR-05 (changed), FR-11 (new), FR-08 (history of the approval is unchanged) | Medium. Changes the approve rule that is already implemented and merged (PET-41). One new endpoint, four new fields on the application, one migration. See the [impact analysis](#chg-1-impact-analysis). | **Approved.** An instructor-issued change challenge counts as an approved change. Presented in the [simulated week 3 client meeting on 17 December](meetings/2026-12-17-week-3-client-meeting.md) (PET-59): simulated client accepted it as written, a Failed result does not reject automatically, OQ-6 and OQ-7 opened. | SRS 1.3 and models updated (PET-25). Code and regression tests: PET-72, planned |
+| CHG-1 | 2026-12-17 | Course instructor: change challenge in the course guide, Topic 16 ("an additional staff review criterion or approval step before placement") | The shelter must confirm that the applicant's home is suitable before an animal is held for them. Today an application can be approved with only a free-text reason. | FR-05 (changed), FR-11 (new), FR-08 (history of the approval is unchanged) | Medium. Changes the approve rule that is already implemented and merged (PET-41). One new endpoint, four new fields on the application, one migration. See the [impact analysis](#chg-1-impact-analysis). | **Approved.** An instructor-issued change challenge counts as an approved change. Presented in the [simulated week 3 client meeting on 17 December](meetings/2026-12-17-week-3-client-meeting.md) (PET-59): simulated client accepted it as written, a Failed result does not reject automatically, OQ-6 and OQ-7 opened. | SRS 1.3 and models updated (PET-25). Implemented in PET-72 with [regression evidence](tdd/requirement-change-1.md). |
 
 ## CHG-1: home check before approval
 
@@ -59,4 +59,4 @@ The change modifies a rule that is already implemented: approval (FR-05, PET-41,
 | Tests | New home check endpoint tests | 200 for Staff and Manager, 400, 403, 404, 409 for a non-In Review application, replacing an earlier result |
 | Docs | README endpoint table | New endpoint and the extra approval condition |
 
-Regression tests for the changed rule are verified in PET-72.
+The [PET-72 regression record](tdd/requirement-change-1.md) shows the original rule, the failing tests and the verification of the implemented change.
