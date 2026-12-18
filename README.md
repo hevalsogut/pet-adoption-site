@@ -85,6 +85,7 @@ Start only `db` here. If the app container is also running, it already uses port
 | `GET /api/applications/mine` | Applicant | `200` with your own applications, newest first. Each has `id`, `animalId`, `status`, `statusReason` (why it has that status, for example the closing reason `animal placed`; `null` while `SUBMITTED`) and `submittedAt`. Other applicants' applications are never listed |
 | `GET /api/applications/{id}` | Applicant (own only), Staff, Manager | `200` with the application. Unknown id, or an application of another applicant: `404` |
 | `POST /api/applications/{id}/review` | Staff, Manager | `200`. Moves a `SUBMITTED` application to `IN_REVIEW`. No body. Any other status: `409` and nothing changes. Unknown id: `404` |
+| `POST /api/applications/{id}/finalize` | Manager | `200` with `id`, `status` (`FINALIZED`), `animalId` and `animalStatus` (`ADOPTED`). No body. The application must be `APPROVED` and its animal `ON_HOLD`; otherwise `409` and nothing changes. Both changes and their history entries are saved in one transaction. Unknown id: `404` |
 
 Status changes follow the [animal state model](docs/models/animal-state.puml). A change that it does not allow returns `409` and changes nothing. Only Staff and Managers see the reason (`statusReason`), because it can contain health details.
 
