@@ -82,6 +82,8 @@ Start only `db` here. If the app container is also running, it already uses port
 | `POST /api/animals/{id}/unavailable` | Staff, Manager | `200`. Changes an `AVAILABLE` animal to `UNAVAILABLE`. Body: `{"reason": "..."}` (required) |
 | `POST /api/animals/{id}/available` | Staff, Manager | `200`. Changes an `UNAVAILABLE` animal back to `AVAILABLE`. Body: `{"reason": "..."}` (required) |
 | `POST /api/applications` | Applicant | `201` with the new application, which starts as `SUBMITTED`. Body: `{"animalId": 1}`. The animal must be `AVAILABLE`, and you must not already have an open application (`SUBMITTED`, `IN_REVIEW` or `APPROVED`) for it; otherwise `409` and nothing is saved. Unknown animal: `404` |
+| `GET /api/applications/mine` | Applicant | `200` with your own applications, newest first. Each has `id`, `animalId`, `status`, `statusReason` (why it has that status, for example the closing reason `animal placed`; `null` while `SUBMITTED`) and `submittedAt`. Other applicants' applications are never listed |
+| `GET /api/applications/{id}` | Applicant (own only), Staff, Manager | `200` with the application. Unknown id, or an application of another applicant: `404` |
 | `POST /api/applications/{id}/review` | Staff, Manager | `200`. Moves a `SUBMITTED` application to `IN_REVIEW`. No body. Any other status: `409` and nothing changes. Unknown id: `404` |
 
 Status changes follow the [animal state model](docs/models/animal-state.puml). A change that it does not allow returns `409` and changes nothing. Only Staff and Managers see the reason (`statusReason`), because it can contain health details.
