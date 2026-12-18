@@ -72,7 +72,7 @@ Actions: the TDD evidence log (PET-66, 22 December) documents at least five cycl
 
 - 73 CI runs since 3 December: 65 passed, 8 were cancelled, none failed. 2 release workflow runs passed.
 - The pipeline has never failed, so there is no failure diagnosis yet. PET-76 (20 December) runs a labelled, controlled failure exercise on a feature branch.
-- Coverage on `main` at `564a826` (before PET-36 and PET-40): core logic (animal, application and history packages) 98.8% of lines and 93.6% of branches, above the proposed 80% and 70% targets. Details: [week 3 flow report](../metrics/reports/2026-12-14.md#test-coverage-snapshot).
+- Coverage of the current code (`eea6748`, re-run on 18 December with `./mvnw -B verify`, 220 tests passed): core logic (animal, application and history packages) 99.0% of lines (287 of 290) and 93.9% of branches (77 of 82), above the proposed 80% and 70% targets. At `564a826`, before PET-36 and PET-40, it was 98.8% and 93.6% ([week 3 flow report](../metrics/reports/2026-12-14.md#test-coverage-snapshot)).
 
 ### Review and merge
 
@@ -81,7 +81,7 @@ From pull requests #20 to #34, 13 of 15 had an approval before they were merged.
 - PR #23 (PET-18, 14 December) was merged without review. PET-65 (19 December) documents the exception and adds a late review.
 - PR #31 (PET-25, 17 December) was merged at 22:38, four minutes after Veli requested changes, and without an approval. The requested changes were made in PR #33, which Veli approved before it was merged. This broke the week 3 action "no merge without approval" (owner Veli), agreed the same day.
 
-Proposed, for the team to decide: PET-65 also records the PR #31 exception, and `main` gets a branch protection rule that requires one approval, so the rule no longer depends on memory.
+GitHub branch protection is not available on our free private repository (see the README working rules), so the rule cannot be enforced by GitHub. Proposed, for the team to decide: from 18 December only the approving reviewer merges a pull request, never its author, and PET-65 records the PR #31 exception and this rule in the Definition of Done. The other options, making the repository public or moving to a paid GitHub plan, would allow branch protection.
 
 PET-41 and PET-42 were merged before PET-36 and PET-40, which they depend on. The conflicts were resolved, and PET-36 and then PET-40 were merged on 17 December. The week 3 action "merge in dependency order" (owner Heval) addresses this.
 
@@ -122,7 +122,7 @@ Reviewed by Heval on 17 December, and updated at 00:30 on 18 December after the 
 | R3 Two placements | Mitigation linked to PET-45 and PET-46 | Finalization is not built yet |
 | R4 Client unavailable | Likelihood Low → Medium | Both client meetings and the requirements review were simulated |
 | R5 Board not real time | Likelihood Medium → High | Happened in weeks 2 and 3; a new action started on 17 December |
-| R7 Late start | Likelihood High → Medium | The 24 December plan leaves a week before the deadline |
+| R7 Late start | Likelihood High → Medium | The 24 December plan leaves a week before the deadline. The lower likelihood holds only while that plan holds (R8, High/High) |
 | R8 (new) Compressed plan | High / High | See [Forecast](#remaining-scope-forecast-19-24-december) |
 | R9 (new) Outside reviewers | Medium / High | PET-53 and PET-73 depend on people outside the team; PET-60 was done as a simulation |
 | R10 (new) AI-assisted work | Medium / High | Recording and explaining AI-assisted work (PET-77) |
@@ -177,7 +177,7 @@ How the plan is kept: every evening, the cards due that day are compared with Do
 | Member | Tool | Used for | Evidence |
 | --- | --- | --- | --- |
 | Hasan | Claude Code | PET-35, PET-47, PET-17 and PET-18 (code, tests, Docker and the release workflow); PET-25 and PET-59 (change log, SRS 1.3, models, meeting notes) | Commits on 14 and 17 December with the `Co-Authored-By: Claude` trailer |
-| Heval | Claude Code | PET-36 and PET-40 (code and tests), the course guide check, the new cards PET-56 to PET-77 and the plan, the merges of PET-36 and PET-40, the week 2 and week 3 flow reports and this report | Commits on 17 December with the trailer; AI notes in pull requests #27 to #30 |
+| Heval | Claude Code | PET-36 and PET-40 (code and tests; Veli opened PRs #27 and #28 on GitHub, but all their commits are Heval's), the course guide check, the new cards PET-56 to PET-77 and the plan, the merges of PET-36 and PET-40, the week 2 and week 3 flow reports and this report | Commits on 17 December with the trailer; AI notes in pull requests #27 to #30 |
 | Veli | Codex | PET-60 (Codex played the external reviewer) | Stated in the [review record](../reviews/2026-12-17-simulated-external-review.md); the PET-41, PET-42, PET-48 and PET-60 commits have no AI trailer |
 
 Each member checked the AI output by running the full test suite or by recalculating the numbers. The complete log, including earlier weeks (for example the Codex-assisted SRS draft and PET-24 review), is PET-77.
