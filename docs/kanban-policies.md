@@ -57,13 +57,13 @@ After the final tag is pushed, the release is published only when the release ru
 
 ### Agreement and changes
 
-All three members agree to this Definition of Done. The agreement is recorded as the approvals of the pull request that added it (PET-65): Heval and Veli approve it, and Hasan is its author.
+All three members agree to this Definition of Done. The agreement is recorded as the approvals of the pull request that added it ([#39](https://github.com/hevalsogut/pet-adoption-site/pull/39), PET-65): Heval and Veli approve it, and Hasan is its author. It applies to cards that move to Done from the day #39 is merged. Cards that were Done earlier are not re-checked against it; for example, many of them have no saved red and green output (item 2).
 
 Every later change to the Definition of Done is made through a pull request and recorded here with the date and the reason.
 
 | Date | Card | Change | Reason |
 | --- | --- | --- | --- |
-| 2026-12-19 | PET-65 | First version | Required by the course guide. The Done column rule alone did not cover review, documentation and defects, and two pull requests had been merged without an approval. Revised in review: critical defects block Done, and release readiness is checked on the release candidate before the final tag. |
+| Merge of [#39](https://github.com/hevalsogut/pet-adoption-site/pull/39) | PET-65 | First version | Required by the course guide. The Done column rule alone did not cover review, documentation and defects, and two pull requests had been merged without an approval. Revised in review: critical defects block Done, and release readiness is checked on the release candidate before the final tag. |
 
 ### Exceptions
 
