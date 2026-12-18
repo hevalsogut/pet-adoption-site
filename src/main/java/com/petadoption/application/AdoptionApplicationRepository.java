@@ -19,6 +19,9 @@ public interface AdoptionApplicationRepository extends JpaRepository<AdoptionApp
 	/** An applicant's own applications (PET-38). */
 	List<AdoptionApplication> findByApplicantId(Long applicantId);
 
+	/** An applicant's own applications, newest first; the id breaks ties between equal times (PET-38). */
+	List<AdoptionApplication> findByApplicantIdOrderBySubmittedAtDescIdDesc(Long applicantId);
+
 	boolean existsByIdAndApplicantId(Long id, Long applicantId);
 
 	/** Whether the applicant already has an open application for the animal (PET-36). */

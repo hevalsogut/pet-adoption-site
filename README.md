@@ -4,6 +4,8 @@ A web application for finding and adopting pets online.
 
 This is a team project (3 members) for the Software Engineering course. It is built with Java 21 and Spring Boot. Work is tracked on a Kanban board in Jira (project key `PET`).
 
+The [architecture description](docs/architecture.md) explains the layers, the REST interface, the main design decisions and how the tools (Jira, GitHub, GitHub Actions, Maven, Docker, GHCR) work together.
+
 ## Run with Docker
 
 Requirements: Docker with Docker Compose (for example Docker Desktop). Java and Maven are not needed on your machine.
@@ -82,7 +84,11 @@ Start only `db` here. If the app container is also running, it already uses port
 | `POST /api/animals/{id}/unavailable` | Staff, Manager | `200`. Changes an `AVAILABLE` animal to `UNAVAILABLE`. Body: `{"reason": "..."}` (required) |
 | `POST /api/animals/{id}/available` | Staff, Manager | `200`. Changes an `UNAVAILABLE` animal back to `AVAILABLE`. Body: `{"reason": "..."}` (required) |
 | `POST /api/applications` | Applicant | `201` with the new application, which starts as `SUBMITTED`. Body: `{"animalId": 1}`. The animal must be `AVAILABLE`, and you must not already have an open application (`SUBMITTED`, `IN_REVIEW` or `APPROVED`) for it; otherwise `409` and nothing is saved. Unknown animal: `404` |
+| `POST /api/applications/{id}/withdraw` | Applicant (own only) | `200` with the application, now `WITHDRAWN`, and the reason as its `statusReason`. Body: `{"reason": "Moving abroad"}` (required, at most 500 characters; otherwise `400`). Only from `SUBMITTED` or `IN_REVIEW`; any other status: `409` and nothing changes. Unknown id, or an application of another applicant: `404`. The animal does not change. After withdrawing, you can apply for the same animal again |
+| `GET /api/applications/mine` | Applicant | `200` with your own applications, newest first. Each has `id`, `animalId`, `status`, `statusReason` (why it has that status, for example the closing reason `animal placed`; `null` while `SUBMITTED`) and `submittedAt`. Other applicants' applications are never listed |
+| `GET /api/applications/{id}` | Applicant (own only), Staff, Manager | `200` with the application. Unknown id, or an application of another applicant: `404` |
 | `POST /api/applications/{id}/review` | Staff, Manager | `200`. Moves a `SUBMITTED` application to `IN_REVIEW`. No body. Any other status: `409` and nothing changes. Unknown id: `404` |
+| `POST /api/applications/{id}/finalize` | Manager | `200` with `id`, `status` (`FINALIZED`), `animalId` and `animalStatus` (`ADOPTED`). No body. The application must be `APPROVED` and its animal `ON_HOLD`; otherwise `409` and nothing changes. Both changes and their history entries are saved in one transaction. Unknown id: `404` |
 
 Status changes follow the [animal state model](docs/models/animal-state.puml). A change that it does not allow returns `409` and changes nothing. Only Staff and Managers see the reason (`statusReason`), because it can contain health details.
 
@@ -100,6 +106,13 @@ Invalid input returns `400` with a problem response (RFC 9457). Its `errors` fie
 - Every change merges through a pull request approved by another member. The author never approves their own pull request.
 - The CI pipeline (`.github/workflows/ci.yml`) runs `./mvnw -B verify` on every pull request into `main` and on every push to `main`. It must be green before merging.
 - GitHub branch protection is not available on our free private repository. These rules are enforced by review, not by GitHub.
+- A card is Done only when it meets the [Definition of Done](docs/kanban-policies.md#definition-of-done).
+
+## Progress reports
+
+- [Week 3 integrated progress report](docs/reports/2026-12-18-week-3-progress.md) (18 December 2026)
+- Weekly flow reports: [docs/metrics/reports/](docs/metrics/reports/)
+- [Risk register](docs/risks.md)
 
 ## How we work
 

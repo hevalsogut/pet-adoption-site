@@ -1,5 +1,5 @@
 @startuml
-title Adoption system use cases (PET-22)
+title Adoption system use cases (PET-22, CHG-1 in PET-25)
 left to right direction
 
 actor Applicant
@@ -14,10 +14,14 @@ rectangle "Online Pet Adoption Site" {
   usecase "Withdraw own application" as Withdraw
   usecase "Maintain animal records" as Maintain
   usecase "Review and decide application" as Review
+  usecase "Record home check" as HomeCheck
   usecase "Record targeted veterinary input" as Input
   usecase "Finalize placement" as Finalize
   usecase "Verify veterinary outcome" as VerifyInput
   usecase "Close competing applications" as Close
+  note "CHG-1: approval needs a Passed home check,\nrecorded separately while In Review.\nRejection needs no home check." as HomeCheckRule
+  Review .. HomeCheckRule
+  HomeCheck .. HomeCheckRule
   usecase "View shelter history" as History
 }
 
@@ -27,10 +31,12 @@ Applicant -- Own
 Applicant -- Withdraw
 Staff -- Maintain
 Staff -- Review
+Staff -- HomeCheck
 Staff -- Input
 Staff -- History
 Manager -- Maintain
 Manager -- Review
+Manager -- HomeCheck
 Manager -- VerifyInput
 Manager -- History
 Manager -- Finalize

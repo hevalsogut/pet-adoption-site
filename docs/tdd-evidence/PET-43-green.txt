@@ -1,0 +1,12 @@
+PET-43 green run
+Run finished 22:13:35, 18 December 2026 (Europe/Istanbul), after ApplicationFinalizationService and POST /api/applications/{id}/finalize were added.
+Command: .\mvnw.cmd -B -ntp test -Dtest=ApplicationFinalizationEndpointTests (Windows, OpenJDK 21.0.11)
+
+Tests run: 15, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 16.34 s -- in com.petadoption.application.ApplicationFinalizationEndpointTests
+Tests run: 15, Failures: 0, Errors: 0, Skipped: 0
+BUILD SUCCESS
+
+Fault-injection check, same evening: the role rule on the finalize endpoint was widened from hasRole('MANAGER') to hasAnyRole('STAFF', 'MANAGER'). Result:
+Tests run: 15, Failures: 1, Errors: 0, Skipped: 0
+ApplicationFinalizationEndpointTests.onlyTheManagerCanFinalize:66 Status expected:<403> but was:<200>
+The rule was restored afterwards. So the test catches a Staff user being allowed to finalize.

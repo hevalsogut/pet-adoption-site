@@ -1,0 +1,12 @@
+PET-38 green run
+Run finished 17:01:54, 18 December 2026 (Europe/Istanbul), after ApplicationQueryService, the two GET endpoints and statusReason in ApplicationResponse were added.
+Command: ./mvnw -B -ntp test -Dtest=OwnApplicationsEndpointTests (eclipse-temurin:21-jdk Docker image)
+
+Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 4.879 s -- in com.petadoption.application.OwnApplicationsEndpointTests
+Tests run: 12, Failures: 0, Errors: 0, Skipped: 0
+BUILD SUCCESS
+
+Fault-injection check, same day: the owner filter in ApplicationQueryService.get was replaced with 'true' (any applicant can read any application). Result:
+Tests run: 12, Failures: 1, Errors: 0, Skipped: 0
+OwnApplicationsEndpointTests.anotherApplicantGetsNotFoundForAnApplicationTheyDoNotOwn:157 Status expected:<404> but was:<200>
+The filter was restored afterwards. So the test that already passed in the red run does guard the ownership rule.

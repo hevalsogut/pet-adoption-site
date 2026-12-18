@@ -4,9 +4,9 @@ These models accompany the [prioritized requirements](../prioritized-requirement
 
 | Model | Editable PlantUML | Exported SVG | Traceability |
 | --- | --- | --- | --- |
-| Application state | [Source](application-state.puml) | [Image](application-state.svg) | FR-03–FR-08, PET-35, PET-36–PET-38, PET-40–PET-46 |
+| Application state | [Source](application-state.puml) | [Image](application-state.svg) | FR-03–FR-08, FR-11, PET-35, PET-36–PET-38, PET-40–PET-46 |
 | Animal state | [Source](animal-state.puml) | [Image](animal-state.svg) | FR-01, FR-02, FR-05, FR-06, PET-31, PET-34, PET-41, PET-43 |
-| Use cases | [Source](use-cases.puml) | [Image](use-cases.svg) | FR-01, FR-03–FR-06, FR-08–FR-10 |
+| Use cases | [Source](use-cases.puml) | [Image](use-cases.svg) | FR-01, FR-03–FR-06, FR-08–FR-11 |
 | Domain classes | [Source](domain-class.puml) | [Image](domain-class.svg) | PET-31, PET-35, PET-39, PET-43–PET-47 |
 
 ## Proposed rules for review
@@ -14,6 +14,7 @@ These models accompany the [prioritized requirements](../prioritized-requirement
 - **Withdrawal.** The applicant can withdraw their own application from Submitted or In Review, with a reason. Approval starts shelter placement checks, so a withdrawal at that point requires shelter follow-up rather than the applicant action modeled here. Treat all other source states as forbidden for that action.
 - **Open applications.** Submitted, In Review, and Approved are open. If another application is finalized for the same animal, the system closes each competing open application with the reason “animal placed.” Rejected, Withdrawn, Closed, and Finalized are terminal. Test an Approved competitor as well as a Submitted or In Review competitor.
 - **Animal holds.** Approval moves an Available animal to On Hold. Additional approvals and ordinary review or rejection keep the current availability. The working assumption is manual Manager follow-up when a placement stalls. A release transition needs a rule for resolving the last Approved application. Both that rule and the timer remain open under [OQ-4](../meetings/open-questions.md).
+- **Home check (CHG-1, SRS 1.3).** Staff or a Manager records a Passed or Failed home check with a note while the application is In Review. Only a Passed home check allows approval. See the [requirements change log](../requirements-change-log.md).
 - **Veterinary input.** Staff coordinate targeted advice and record its outcome, and the Manager checks it before finalization. The veterinarian participates indirectly. The trigger and recording details remain open under [OQ-2](../meetings/open-questions.md).
 
 A successful placement atomically finalizes the winning application, marks the animal Adopted, closes competing open applications, and records history. An attempted second finalization must return 409 with no application or animal state change.

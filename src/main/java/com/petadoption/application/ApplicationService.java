@@ -1,7 +1,9 @@
 package com.petadoption.application;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.petadoption.animal.Animal;
 import com.petadoption.animal.AnimalNotFoundException;
@@ -55,6 +57,28 @@ public class ApplicationService {
 		}
 		AdoptionApplication application = applications.save(new AdoptionApplication(animal, applicant));
 		statusHistory.recordApplicationSubmitted(application);
+		return application;
+	}
+
+	/**
+	 * The signed-in applicant withdraws their own application, with a reason (FR-04). The state model
+	 * allows this only from Submitted and In Review. The change and its history entry are saved in one
+	 * transaction; the animal does not change.
+	 * <p>
+	 * The application row stays locked until the transaction ends, so a withdrawal and a review decision
+	 * on the same application run one after the other and the second one sees the first one's result.
+	 * Ownership is checked before the state, so another applicant cannot learn the application's state.
+	 *
+	 * @throws ResponseStatusException 404 if no application has this id or it belongs to another applicant
+	 * @throws InvalidApplicationStatusTransitionException if the state model does not allow the withdrawal
+	 */
+	@Transactional
+	public AdoptionApplication withdraw(Long id, String reason) {
+		UserAccount applicant = signedInUser.account();
+		AdoptionApplication application = applications.findByIdForUpdate(id)
+			.filter(found -> found.getApplicant().getId().equals(applicant.getId()))
+			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+		statusHistory.changeApplicationStatus(application, ApplicationStatus.WITHDRAWN, reason);
 		return application;
 	}
 

@@ -1,5 +1,5 @@
 @startuml
-title Application lifecycle (PET-22)
+title Application lifecycle (PET-22, CHG-1 in PET-25)
 hide empty description
 
 state Submitted
@@ -12,7 +12,8 @@ state Finalized
 
 [*] --> Submitted : Applicant submits for an Available animal
 Submitted --> InReview : Staff or Manager starts review
-InReview --> Approved : Staff or Manager approves with reason\nAnimal goes On Hold
+InReview --> InReview : Staff or Manager records home check\n(Passed or Failed, with note)
+InReview --> Approved : [home check Passed]\nStaff or Manager approves with reason\nAnimal goes On Hold
 InReview --> Rejected : Staff or Manager rejects with reason
 Approved --> Finalized : Manager finalizes\nAnimal becomes Adopted
 
@@ -38,6 +39,12 @@ note right of Withdrawn
   Proposed for review:
   withdrawal is allowed before approval
   by the owning Applicant only.
+end note
+
+note right of InReview
+  CHG-1: approval without a home check,
+  or with a Failed one, returns 409
+  and changes nothing.
 end note
 
 note right of Finalized
