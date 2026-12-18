@@ -1,0 +1,14 @@
+PET-37 green run
+Run finished 23:42:45, 18 December 2026 (Europe/Istanbul), after ApplicationService.withdraw, POST /api/applications/{id}/withdraw, ApplicationWithdrawalRequest and the Applicant-only rule in SecurityConfig were added.
+The implementation was written with Claude Code after the red run finished (23:42:16), which is why the red and green runs are 29 seconds apart.
+Command: ./mvnw -B -ntp test -Dtest=ApplicationWithdrawalEndpointTests (eclipse-temurin:21-jdk Docker image)
+
+Tests run: 18, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.121 s -- in com.petadoption.application.ApplicationWithdrawalEndpointTests
+Tests run: 18, Failures: 0, Errors: 0, Skipped: 0
+BUILD SUCCESS
+
+Fault-injection check, same evening: the ownership filter in ApplicationService.withdraw was replaced with 'true' (any applicant can withdraw any application). Result:
+ApplicationWithdrawalEndpointTests.anotherApplicantGetsNotFoundAndNothingChanges:134 Status expected:<404> but was:<200>
+ApplicationWithdrawalEndpointTests.anotherApplicantGetsNotFoundEvenWhenTheStateWouldNotAllowIt:145 Status expected:<404> but was:<409>
+Tests run: 18, Failures: 2, Errors: 0, Skipped: 0
+The filter was restored afterwards. So the two ownership tests that already passed in the red run do guard the rule, including that the response does not reveal another applicant's application state.

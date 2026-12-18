@@ -1,0 +1,23 @@
+PET-37 red run
+Test commit: fca6c84 (committed 23:42:06, 18 December 2026, Europe/Istanbul); run finished 23:42:16, before any implementation existed.
+Command: ./mvnw -B -ntp test -Dtest=ApplicationWithdrawalEndpointTests (eclipse-temurin:21-jdk Docker image)
+
+Results:
+Failures: 
+ApplicationWithdrawalEndpointTests.afterWithdrawingTheApplicantCanApplyForTheSameAnimalAgain:209 Status expected:<200> but was:<404>
+ApplicationWithdrawalEndpointTests.missingOrBlankReasonSavesNothing:168 Status expected:<400> but was:<404>
+ApplicationWithdrawalEndpointTests.missingOrBlankReasonSavesNothing:168 Status expected:<400> but was:<404>
+ApplicationWithdrawalEndpointTests.otherStatesAreRejectedWithConflictAndNothingChanges:121 Status expected:<409> but was:<404>
+ApplicationWithdrawalEndpointTests.otherStatesAreRejectedWithConflictAndNothingChanges:121 Status expected:<409> but was:<404>
+ApplicationWithdrawalEndpointTests.otherStatesAreRejectedWithConflictAndNothingChanges:121 Status expected:<409> but was:<404>
+ApplicationWithdrawalEndpointTests.otherStatesAreRejectedWithConflictAndNothingChanges:121 Status expected:<409> but was:<404>
+ApplicationWithdrawalEndpointTests.otherStatesAreRejectedWithConflictAndNothingChanges:121 Status expected:<409> but was:<404>
+ApplicationWithdrawalEndpointTests.ownerWithdrawsAnOpenApplicationWithAReason:87 Status expected:<200> but was:<404>
+ApplicationWithdrawalEndpointTests.ownerWithdrawsAnOpenApplicationWithAReason:87 Status expected:<200> but was:<404>
+ApplicationWithdrawalEndpointTests.reasonLongerThan500CharactersSavesNothing:180 Status expected:<400> but was:<404>
+ApplicationWithdrawalEndpointTests.staffAndManagerCannotWithdrawEvenWithoutABody:155 Status expected:<403> but was:<404>
+ApplicationWithdrawalEndpointTests.staffAndManagerCannotWithdrawEvenWithoutABody:155 Status expected:<403> but was:<404>
+ApplicationWithdrawalEndpointTests.withdrawalDoesNotChangeTheAnimal:108 Status expected:<200> but was:<404>
+Tests run: 18, Failures: 14, Errors: 0, Skipped: 0
+
+The other 4 tests passed in this run without an implementation: anotherApplicantGetsNotFoundAndNothingChanges, anotherApplicantGetsNotFoundEvenWhenTheStateWouldNotAllowIt and unknownApplicationGetsNotFound (a missing endpoint also answers 404), and requestsWithoutValidCredentialsGetUnauthorized (401 comes from the security filter). They guard behaviour that must stay true after the change; the green file records a fault-injection check for the ownership rule.
