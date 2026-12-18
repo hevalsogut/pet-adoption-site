@@ -44,10 +44,10 @@ class ApplicationHomeCheckEndpointTests extends ApplicationDecisionEndpointTestS
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.id").value(applicationId))
 			.andExpect(jsonPath("$.status").value("IN_REVIEW"))
-			.andExpect(jsonPath("$.result").value("PASSED"))
-			.andExpect(jsonPath("$.note").value("Secure garden"))
-			.andExpect(jsonPath("$.recordedBy").value(actor))
-			.andExpect(jsonPath("$.recordedAt").isNotEmpty());
+			.andExpect(jsonPath("$.homeCheck.result").value("PASSED"))
+			.andExpect(jsonPath("$.homeCheck.note").value("Secure garden"))
+			.andExpect(jsonPath("$.homeCheck.recordedBy").value(actor))
+			.andExpect(jsonPath("$.homeCheck.recordedAt").isNotEmpty());
 		assertThat(jdbc.queryForMap("""
 				SELECT a.home_check_result AS result, a.home_check_note AS note,
 				       u.username AS username, a.home_check_recorded_at AS recorded_at
@@ -66,9 +66,9 @@ class ApplicationHomeCheckEndpointTests extends ApplicationDecisionEndpointTestS
 		recordHomeCheck("staff", FAILED).andExpect(status().isOk());
 		recordHomeCheck("manager", PASSED)
 			.andExpect(status().isOk())
-			.andExpect(jsonPath("$.result").value("PASSED"))
-			.andExpect(jsonPath("$.note").value("Secure garden"))
-			.andExpect(jsonPath("$.recordedBy").value("manager"));
+			.andExpect(jsonPath("$.homeCheck.result").value("PASSED"))
+			.andExpect(jsonPath("$.homeCheck.note").value("Secure garden"))
+			.andExpect(jsonPath("$.homeCheck.recordedBy").value("manager"));
 		decide("approve", "staff", APPROVAL_REASON).andExpect(status().isOk());
 		assertThat(applicationStatus()).isEqualTo("APPROVED");
 		assertThat(animalStatus()).isEqualTo("ON_HOLD");
@@ -95,7 +95,8 @@ class ApplicationHomeCheckEndpointTests extends ApplicationDecisionEndpointTestS
 	@ParameterizedTest
 	@ValueSource(strings = {
 		"{\"note\":\"Secure garden\"}", "{\"result\":\"PASSED\"}",
-		"{\"result\":\"PASSED\",\"note\":\"  \"}", "{\"result\":\"UNKNOWN\",\"note\":\"Checked\"}"
+		"{\"result\":\"PASSED\",\"note\":\"  \"}", "{\"result\":\"UNKNOWN\",\"note\":\"Checked\"}",
+		"{\"result\":0,\"note\":\"Checked\"}"
 	})
 	void invalidRequestDoesNotReplaceAnExistingResult(String json) throws Exception {
 		recordHomeCheck("staff", FAILED).andExpect(status().isOk());
@@ -106,14 +107,16 @@ class ApplicationHomeCheckEndpointTests extends ApplicationDecisionEndpointTestS
 	}
 
 	@Test
-	void applicantCannotRecordOrReadTheHomeCheck() throws Exception {
+	void onlyAuthorizedRolesCanRecordAndReadTheHomeCheck() throws Exception {
 		recordHomeCheck("applicant", "{}").andExpect(status().isForbidden());
 		recordHomeCheck("staff", PASSED).andExpect(status().isOk());
 		mockMvc.perform(get("/api/applications/{id}", applicationId).with(httpBasic("applicant", "applicant")))
 			.andExpect(status().isOk())
-			.andExpect(jsonPath("$.homeCheckResult").doesNotExist())
-			.andExpect(jsonPath("$.homeCheckNote").doesNotExist())
-			.andExpect(jsonPath("$.note").doesNotExist());
+			.andExpect(jsonPath("$.homeCheck").doesNotExist());
+		mockMvc.perform(get("/api/applications/{id}", applicationId).with(httpBasic("manager", "manager")))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.homeCheck.result").value("PASSED"))
+			.andExpect(jsonPath("$.homeCheck.note").value("Secure garden"));
 		assertStillInReview();
 	}
 
