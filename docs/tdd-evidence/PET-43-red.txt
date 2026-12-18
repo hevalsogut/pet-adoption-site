@@ -1,0 +1,24 @@
+PET-43 red run
+Test commit: e0bcf02 (committed 22:12:09, 18 December 2026, Europe/Istanbul); run finished 22:12:39, before any implementation existed.
+Command: .\mvnw.cmd -B -ntp test -Dtest=ApplicationFinalizationEndpointTests (Windows, OpenJDK 21.0.11)
+
+[INFO] Results:
+[INFO] 
+Failures: 
+ApplicationFinalizationEndpointTests.animalThatIsNotOnHoldRollsBackApplicationAndHistory:103 Status expected:<409> but was:<404>
+ApplicationFinalizationEndpointTests.animalThatIsNotOnHoldRollsBackApplicationAndHistory:103 Status expected:<409> but was:<404>
+ApplicationFinalizationEndpointTests.animalThatIsNotOnHoldRollsBackApplicationAndHistory:103 Status expected:<409> but was:<404>
+ApplicationFinalizationEndpointTests.finalizationRecordsBothChangesWithTheManagerAsActor:50 Status expected:<200> but was:<404>
+ApplicationFinalizationEndpointTests.finalizingTwiceReturnsConflictAndChangesNothingMore:88 Status expected:<200> but was:<404>
+ApplicationFinalizationEndpointTests.managerFinalizesTheApplicationAndAdoptsTheAnimal:39 Status expected:<200> but was:<404>
+ApplicationFinalizationEndpointTests.onlyAnApprovedApplicationCanBeFinalized:80 Status expected:<409> but was:<404>
+ApplicationFinalizationEndpointTests.onlyAnApprovedApplicationCanBeFinalized:80 Status expected:<409> but was:<404>
+ApplicationFinalizationEndpointTests.onlyAnApprovedApplicationCanBeFinalized:80 Status expected:<409> but was:<404>
+ApplicationFinalizationEndpointTests.onlyAnApprovedApplicationCanBeFinalized:80 Status expected:<409> but was:<404>
+ApplicationFinalizationEndpointTests.onlyAnApprovedApplicationCanBeFinalized:80 Status expected:<409> but was:<404>
+ApplicationFinalizationEndpointTests.onlyTheManagerCanFinalize:66 Status expected:<403> but was:<404>
+ApplicationFinalizationEndpointTests.onlyTheManagerCanFinalize:66 Status expected:<403> but was:<404>
+[INFO] 
+Tests run: 15, Failures: 13, Errors: 0, Skipped: 0
+
+The two tests that already passed are the 401 without credentials and the 404 for an unknown id: both hold for a path that does not exist yet.
