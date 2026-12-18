@@ -1,0 +1,23 @@
+PET-38 red run
+Test commit: 7d49799 (committed 17:01:03, 18 December 2026, Europe/Istanbul); run finished 17:01:12, before any implementation existed.
+Command: ./mvnw -B -ntp test -Dtest=OwnApplicationsEndpointTests (eclipse-temurin:21-jdk Docker image)
+
+[INFO] Results:
+[INFO] 
+Failures: 
+OwnApplicationsEndpointTests.applicantListsOwnApplicationsNewestFirstWithStatusAndClosingReason:85 Status expected:<200> but was:<404>
+OwnApplicationsEndpointTests.applicantWithoutApplicationsGetsAnEmptyList:127 Status expected:<200> but was:<404>
+OwnApplicationsEndpointTests.listNeverContainsAnotherApplicantsApplications:117 Status expected:<200> but was:<404>
+OwnApplicationsEndpointTests.onlyApplicantsHaveOwnApplications:135 Status expected:<403> but was:<404>
+OwnApplicationsEndpointTests.onlyApplicantsHaveOwnApplications:135 Status expected:<403> but was:<404>
+OwnApplicationsEndpointTests.ownerReadsOneApplicationWithItsReason:143 Status expected:<200> but was:<404>
+OwnApplicationsEndpointTests.sameSubmissionTimeIsOrderedByNewestIdFirst:105 Status expected:<200> but was:<404>
+OwnApplicationsEndpointTests.staffAndManagerReadAnyApplication:166 Status expected:<200> but was:<404>
+OwnApplicationsEndpointTests.staffAndManagerReadAnyApplication:166 Status expected:<200> but was:<404>
+[INFO] 
+Tests run: 12, Failures: 9, Errors: 0, Skipped: 0
+[INFO] 
+[INFO] ------------------------------------------------------------------------
+BUILD FAILURE
+
+The other 3 tests passed in this run without an implementation: requestsWithoutValidCredentialsGetUnauthorized (401 comes from the security filter), unknownApplicationGetsNotFound and anotherApplicantGetsNotFoundForAnApplicationTheyDoNotOwn (a missing endpoint also answers 404). They guard behaviour that must stay true after the change.
