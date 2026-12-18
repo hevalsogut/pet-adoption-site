@@ -104,6 +104,7 @@ Invalid input returns `400` with a problem response (RFC 9457). Its `errors` fie
 - Every change merges through a pull request approved by another member. The author never approves their own pull request.
 - The CI pipeline (`.github/workflows/ci.yml`) runs `./mvnw -B verify` on every pull request into `main` and on every push to `main`. It must be green before merging.
 - GitHub branch protection is not available on our free private repository. These rules are enforced by review, not by GitHub.
+- A card is Done only when it meets the [Definition of Done](docs/kanban-policies.md#definition-of-done).
 
 ## Progress reports
 
