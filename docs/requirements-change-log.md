@@ -12,6 +12,7 @@ The candidate requirements CR-1 to CR-3 from the [simulated client meeting on 2 
 | 1.1 | 2026-12-05 | PET-24 | Clarifications from the peer review. No change in scope | FR-01, FR-04, FR-08, NFR-02, OQ-4 |
 | 1.2 | 2026-12-10 | PET-49 | Added a measurement procedure. No change in scope | Core logic coverage |
 | 1.3 | 2026-12-17 | PET-25 | Approved requirement change CHG-1 | FR-05 (changed), FR-11 (new) |
+| 1.4 | 2026-12-18 | PET-70 | Requirements attributes and measurable verification | UR-01–UR-06 and ODR-01 added; NFR measurement criteria documented |
 
 ## Change requests
 
