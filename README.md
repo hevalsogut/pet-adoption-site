@@ -4,6 +4,8 @@ A web application for finding and adopting pets online.
 
 This is a team project (3 members) for the Software Engineering course. It is built with Java 21 and Spring Boot. Work is tracked on a Kanban board in Jira (project key `PET`).
 
+The [architecture description](docs/architecture.md) explains the layers, the REST interface, the main design decisions and how the tools (Jira, GitHub, GitHub Actions, Maven, Docker, GHCR) work together.
+
 ## Run with Docker
 
 Requirements: Docker with Docker Compose (for example Docker Desktop). Java and Maven are not needed on your machine.

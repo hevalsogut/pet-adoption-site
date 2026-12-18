@@ -16,7 +16,7 @@ Sources: [prioritized requirements](prioritized-requirements.md), [simulated cli
 
 The Online Pet Adoption Site lets applicants find animals and follow their applications. A shelter can manage animal availability, review competing applications, complete one placement per animal, and trace the decisions that led to it.
 
-The course MVP includes animal records and availability, submission and withdrawal, staff review with reasons, manager finalization and closure of competing applications, and application and animal history. It is exercised through the API and Swagger UI using synthetic data. Email and SMS notifications and additional animal search filters are deferred. Payments, external shelter integrations, a dedicated veterinarian login, and automated clinical verification are outside the MVP.
+The course MVP includes animal records and availability, submission and withdrawal, staff review with reasons, manager finalization and closure of competing applications, and application and animal history. It is exercised through the API and Swagger UI using synthetic data. The [architecture description](architecture.md) shows how the system and its delivery toolchain implement this baseline. Email and SMS notifications and additional animal search filters are deferred. Payments, external shelter integrations, a dedicated veterinarian login, and automated clinical verification are outside the MVP.
 
 ## Stakeholders
 
