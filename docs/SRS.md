@@ -9,6 +9,7 @@
 | 1.2 | 2026-12-10 | PET-49 | Added coverage reporting and recorded the proposed target for core logic. |
 | 1.3 | 2026-12-17 | PET-25 | Approved change CHG-1: approval requires a passed home check. Changed FR-05, added FR-11, updated the models. |
 | 1.4 | 2026-12-18 | PET-70 | Added user goals and full requirements attributes, defined measurable NFR checks and separated delivery-process requirements. |
+| 1.5 | 2026-12-19 | PET-71 | Added detailed specifications: form-based specifications for submission (FS-01) and finalization (FS-02), the submission decision table (DT-01) and three scenarios (SC-01 to SC-03), each linked to requirements and tests. Updated the FR-07 status. No change in scope. |
 
 Sources: [prioritized requirements](prioritized-requirements.md), [simulated client meeting](meetings/2026-12-02-first-client-meeting.md), [open questions](meetings/open-questions.md), and Jira MVP epics PET-7 through PET-11. Record subsequent baseline changes in this table and update the affected verification entries. Each change request is recorded in the [requirements change log](requirements-change-log.md).
 
@@ -93,15 +94,108 @@ The proposed target is at least **80% line coverage and 70% branch coverage** fo
 
 Under PET-33, apply the provisional Available-only visibility rule for Applicants to lists, explicitly filtered lists, and direct lookups by ID. Staff and Managers can view other statuses. Applicants can continue to see their own application statuses after an animal's availability changes. Keep the hidden-record response open for confirmation under PET-33. PET-22 specifies the state models, including withdrawal eligibility and which states count as open.
 
+## Detailed specifications
+
+PET-71. These specifications make the rule-rich operations precise enough to test. They describe the required behaviour at SRS 1.5. A **Verified by** entry names the tests on `main` that already check a rule; **Planned** names the card that will add the test. Error responses are RFC 9457 problem responses (see the README).
+
+### FS-01: Submit an application
+
+| Field | Specification |
+| --- | --- |
+| Operation | `POST /api/applications` |
+| Requirements | FR-03, FR-08, FR-09, UR-02 |
+| Actor | Applicant (authenticated with HTTP Basic) |
+| Inputs | Body `{"animalId": <id>}`. `animalId` is required. The applicant is the signed-in user, never a body field. |
+| Preconditions | The animal exists and is Available. The applicant has no open application (Submitted, In Review or Approved) for this animal. Other applicants' applications and the applicant's own ended applications (Rejected, Withdrawn, Closed) do not count. |
+| Normal output | `201 Created` with `id`, `animalId`, `status` = `SUBMITTED`, `statusReason` = `null` and `submittedAt`. |
+| Postconditions | One new application in Submitted. One history entry: no previous status, new status Submitted, the applicant as actor, the submission time. The animal's status does not change. |
+| Errors | `401` without valid credentials. `403` for Staff and Managers, checked before the body. `400` when `animalId` is missing. `404` for an unknown animal. `409` ("Application not accepted") when the animal is not Available, or when the applicant already has an open application for it. On every error nothing is saved. |
+| Side effects and concurrency | The animal row is locked until the transaction ends, so submissions for the same animal run one after the other. Two identical submissions at the same time create exactly one open application; the other gets `409`. |
+| Rule order | Credentials and role, then body validation, then the animal's existence, then its status, then the duplicate check. The [decision table](#dt-01-submission-outcome) lists the resulting outcomes. |
+| Verified by | `ApplicationSubmissionEndpointTests` (all rows of DT-01), `ApplicationSubmissionConcurrencyTests.twoSubmissionsAtTheSameTimeCreateOnlyOneOpenApplication` |
+
+### FS-02: Finalize a placement
+
+| Field | Specification |
+| --- | --- |
+| Operation | `POST /api/applications/{id}/finalize` |
+| Requirements | FR-06, FR-07, FR-08, FR-09, UR-06 |
+| Actor | Manager |
+| Inputs | The application id in the path. No body. |
+| Preconditions | The application exists and is Approved. Its animal is On Hold. No other application for the animal is Finalized. |
+| Normal output | `200 OK` with `id`, `status` = `FINALIZED`, `animalId` and `animalStatus` = `ADOPTED`. |
+| Postconditions | In one transaction: the application is Finalized; the animal is Adopted; every other open application (Submitted, In Review or Approved) for the animal is Closed with the reason "animal placed"; one history entry is stored for each of these changes, with the Manager as actor. Ended applications (Rejected, Withdrawn) keep their status. |
+| Errors | `401` without valid credentials. `403` for Applicants and Staff. `404` for an unknown application. `409` ("Status change not allowed") when the application is not Approved or the animal is not On Hold, including a second finalization. On every error the application, the animal and the other applications keep their state, and no status-change entry is stored. |
+| Side effects and concurrency | The application row and then the animal row are locked, in the same order as approval. Of two finalization requests for the same animal at the same time, exactly one succeeds and the other gets `409` without changing anything. A rejected second finalization is recorded as a separate audit event that changes no state (FR-08). |
+| Verified by | `ApplicationFinalizationEndpointTests`: Manager-only (`onlyTheManagerCanFinalize`, `withoutCredentialsTheRequestIsUnauthorized`), Approved only (`onlyAnApprovedApplicationCanBeFinalized`), Finalized and Adopted with history (`managerFinalizesTheApplicationAndAdoptsTheAnimal`, `finalizationRecordsBothChangesWithTheManagerAsActor`), sequential second finalization (`finalizingTwiceReturnsConflictAndChangesNothingMore`), rollback (`animalThatIsNotOnHoldRollsBackApplicationAndHistory`), `404` (`unknownApplicationIsNotFound`). |
+| Planned | Closing the other open applications: PET-44. Rejected-attempt audit and the one-Finalized-per-animal database constraint: PET-45. Concurrent requests: PET-46. End to end: PET-50. |
+
+### DT-01: Submission outcome
+
+Outcome of `POST /api/applications` (FS-01). Rules are checked from top to bottom; the first matching row decides. "–" means the condition does not matter for that row.
+
+| Rule | Credentials and role | `animalId` in body | Animal | Applicant's own open application for the animal | Outcome | Saved | Verified by (`ApplicationSubmissionEndpointTests` unless noted) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| R1 | Missing or wrong | – | – | – | `401` | Nothing | `requestsWithoutValidCredentialsGetUnauthorized` |
+| R2 | Staff or Manager | – | – | – | `403` | Nothing | `onlyApplicantsCanSubmit` |
+| R3 | Applicant | Missing | – | – | `400` | Nothing | `missingAnimalIdIsABadRequest` |
+| R4 | Applicant | Present | Unknown | – | `404` | Nothing | `unknownAnimalGetsNotFoundAndStoresNothing` |
+| R5 | Applicant | Present | On Hold, Adopted or Unavailable | – | `409` "Animal … is not available for adoption." | Nothing | `submittingForAnAnimalThatIsNotAvailableIsRejectedAndStoresNothing` |
+| R6 | Applicant | Present | Available | Yes (Submitted, In Review or Approved) | `409` "You already have an open application for animal …" | Nothing | `aSecondOpenApplicationForTheSameAnimalIsRejectedAndStoresNothing`; concurrent case in `ApplicationSubmissionConcurrencyTests` |
+| R7 | Applicant | Present | Available | No (none, or only Rejected, Withdrawn or Closed; other applicants' applications do not count) | `201`, Submitted | Application and one history entry | `applicantSubmitsAnApplicationForAnAvailableAnimal`, `applicantMayApplyAgainWhenTheirEarlierApplicationIsNoLongerOpen`, `anotherApplicantsOpenApplicationDoesNotBlockASubmission`, and `ApplicationWithdrawalEndpointTests.afterWithdrawingTheApplicantCanApplyForTheSameAnimalAgain` |
+
+Note on R5: an Applicant who submits for an animal that is not Available gets `409`, not `404`, even though the animal is hidden from Applicants when browsing (PET-33). This reveals only that the id exists; the hidden-record response stays open under OQ-5.
+
+### SC-01: Normal adoption flow
+
+| Part | Description |
+| --- | --- |
+| Requirements | UR-02, UR-05, UR-06, FR-03, FR-05, FR-06, FR-08, FR-11 |
+| Initial conditions | Milo (cat) is Available. Applicant A has no application. Synthetic accounts `applicant`, `staff` and `manager` exist. |
+| Normal flow | 1. A submits for Milo: `201`, Submitted (FS-01, R7). 2. Staff starts the review: Submitted → In Review. 3. Staff records a home check, Passed, with a note; the status stays In Review (FR-11). 4. Staff approves with a reason: In Review → Approved, Milo Available → On Hold. 5. The Manager finalizes: Approved → Finalized, Milo On Hold → Adopted (FS-02). 6. A lists their applications and sees Finalized; A reads the application history. |
+| Exceptions | Step 4 without a Passed home check returns `409` and changes nothing (FR-05, CHG-1). Step 4 without a reason returns `400`. A Failed home check does not reject the application; Staff can record a new result or reject with a reason. |
+| Concurrent activity | None in this scenario (see SC-03). |
+| Final state | Milo is Adopted. A's application is Finalized. The application history shows, newest first: Finalized (Manager), Approved (Staff, with reason), In Review (Staff), Submitted (A). Milo's history shows Adopted and On Hold. The home check is stored on the application, not in the status history. |
+| Verified by | Steps 1, 2, 4, 5 and 6 by `ApplicationSubmissionEndpointTests`, `ApplicationReviewEndpointTests`, `ApplicationApprovalEndpointTests`, `ApplicationFinalizationEndpointTests`, `OwnApplicationsEndpointTests` and `StatusHistoryEndpointTests`, one step at a time. |
+| Planned | Step 3 and the CHG-1 exception: PET-72. The whole flow as one API-level acceptance test (submission to On Hold): PET-68 scenario 1. |
+
+### SC-02: Invalid and unauthorized requests change nothing
+
+| Part | Description |
+| --- | --- |
+| Requirements | FR-03, FR-04, FR-05, FR-08, FR-09, NFR-01 |
+| Initial conditions | Luna (dog) is Available. Applicant A has a Submitted application for Luna. Applicant B exists. |
+| Normal flow | Each request below is refused, and after each one the applications, Luna's status and both histories are unchanged. 1. A submits for Luna again: `409` duplicate (DT-01, R6). 2. A tries to approve their own application: `403`. 3. Staff approves the Submitted application: `409`, because approval needs In Review. 4. Staff starts the review, then approves without a reason: `400`. 5. B tries to withdraw A's application: `404`, the same answer as an unknown id. 6. B reads A's application or its history: `404`. 7. A request without credentials: `401`. |
+| Exceptions | This scenario consists of exceptions. The only successful change is the review start in step 4, which is recorded once. |
+| Concurrent activity | None. |
+| Final state | A's application is In Review with one review entry in its history. Luna is Available. B has no application. |
+| Verified by | Step 1: `ApplicationSubmissionEndpointTests.aSecondOpenApplicationForTheSameAnimalIsRejectedAndStoresNothing`. Step 2: `ApplicationApprovalEndpointTests.applicantIsForbiddenEvenWithoutAReason`. Step 3: `ApplicationApprovalEndpointTests.submittedApplicationCannotBeApproved`. Step 4: `ApplicationApprovalEndpointTests.missingOrBlankReasonSavesNothing`. Step 5: `ApplicationWithdrawalEndpointTests.anotherApplicantGetsNotFoundAndNothingChanges`. Step 6: `OwnApplicationsEndpointTests.anotherApplicantGetsNotFoundForAnApplicationTheyDoNotOwn`, `StatusHistoryEndpointTests.anotherApplicantGetsNotFoundForApplicationHistory`. Step 7: `ApplicationSubmissionEndpointTests.requestsWithoutValidCredentialsGetUnauthorized`. |
+| Planned | The same steps as one API-level acceptance test: PET-68 scenario 2. |
+
+### SC-03: Competing applications for Luna
+
+| Part | Description |
+| --- | --- |
+| Requirements | UR-06, FR-03, FR-04, FR-05, FR-06, FR-07, FR-08 |
+| Initial conditions | Luna (dog) is Available. Applicants A, B and C exist. |
+| Normal flow | 1. A, B and C each submit for Luna: three Submitted applications. 2. C withdraws with a reason: Withdrawn. 3. Staff starts the review of A and B. 4. Staff records a Passed home check for A and approves A: A Approved, Luna On Hold. 5. Staff records a Passed home check for B and approves B: B Approved; Luna stays On Hold and gets no second hold entry. 6. The Manager finalizes A: A Finalized, Luna Adopted, and B, still open, is Closed with the reason "animal placed". 7. B lists their applications and sees Closed with "animal placed". |
+| Exceptions | Finalizing B after step 6 returns `409`: B is Closed and Luna is Adopted. Nothing changes, and the rejected attempt is recorded as an audit event (FR-08). A new submission for Luna after step 6 returns `409`, because Luna is not Available (DT-01, R5). |
+| Concurrent activity | Instead of step 6, two Managers finalize A and B at the same time. Exactly one request succeeds. The other returns `409` and changes nothing; its application ends Closed with "animal placed" because of the winner's transaction (SRS review finding R-02). |
+| Final state | Luna is Adopted. Exactly one application for Luna is Finalized. The other approved application is Closed with "animal placed". C's application stays Withdrawn with C's reason. The history holds every committed change with actor and reason, and no entry for a rejected change. |
+| Verified by | Step 1 rules: `ApplicationSubmissionEndpointTests`. Step 2: `ApplicationWithdrawalEndpointTests.ownerWithdrawsAnOpenApplicationWithAReason`. Step 5: `ApplicationApprovalEndpointTests.aSecondApprovalOnTheSameAnimalKeepsItsExistingHold`. Step 6 without the closures: `ApplicationFinalizationEndpointTests.managerFinalizesTheApplicationAndAdoptsTheAnimal`. Step 7 display: `OwnApplicationsEndpointTests.applicantListsOwnApplicationsNewestFirstWithStatusAndClosingReason`. |
+| Planned | Closing B in step 6: PET-44. Home checks in steps 4 and 5: PET-72. Rejected-attempt audit: PET-45. Concurrent finalization: PET-46. The whole scenario as one acceptance test: PET-50. |
+
 ## Requirements traceability
 
 The specification and priority for each ID are above. Product classification gives the level (User or System) and type (Functional or Non-functional). The delivery-process table classifies build reproducibility as a technical constraint and review as an organizational rule. The source marks rules derived from the shelter domain and identifies simulated decisions.
+
+The [detailed specifications](#detailed-specifications) refine FR-03 (FS-01, DT-01) and FR-06 and FR-07 (FS-02), and the scenarios SC-01 to SC-03 are the scenario text that the acceptance tests PET-68 and PET-50 follow.
 
 Dependencies list other requirements needed to satisfy the statement. Status describes delivery or available verification evidence at this baseline. Implemented features can still have release checks pending. Version identifies the most recent baseline that introduced or materially revised the statement. Use the IDs in test descriptions and evidence.
 
 ### Product requirements
 
-| ID | Classification | Source | Rationale | Dependencies | Status at v1.4 | Version | Verification method |
+| ID | Classification | Source | Rationale | Dependencies | Status at v1.5 | Version | Verification method |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | UR-01 | User / Functional | Simulated client, OQ-5 | Help applicants find eligible animals | FR-01 | Partial: browsing implemented, OQ-5 response remains open | 1.4 | As Applicant, list and open Available animals and confirm that non-Available records are hidden (PET-33). |
 | UR-02 | User / Functional | Simulated client, CR-1 | Keep intake quick and confirm receipt | FR-03, FR-08 | Implemented | 1.4 | Submit for an Available animal. Check the acknowledgement and Submitted history (PET-36, PET-47). |
@@ -115,7 +209,7 @@ Dependencies list other requirements needed to satisfy the statement. Status des
 | FR-04 | System / Functional | PET-8, application state model (domain), simulated OQ-3 | Give applicants control of their own cases | FR-03, FR-09 | Implemented: own list and read (PET-38) and withdrawal (PET-37); the "animal placed" closing reason comes with PET-44 | 1.1 | OwnApplicationsEndpointTests checks owner-only list and read, status and closing reason (PET-38). ApplicationWithdrawalEndpointTests checks withdrawal from Submitted and In Review with a recorded reason and history entry, 409 for the other five states, 404 for another applicant, 403 for Staff and Managers and 400 for a missing reason (PET-37). |
 | FR-05 | System / Functional | Simulated client CR-2, instructor CHG-1 | Hold the animal only after an eligible approval | FR-02, FR-03, FR-08, FR-09, FR-11 | Partial: review and decisions shipped, CHG-1 planned | 1.3 | Existing review, approval and rejection endpoint tests cover decisions, On Hold and reasons. PET-72 verifies missing or Failed check returns 409 with no changes. |
 | FR-06 | System / Functional | Simulated client CR-3, placement policy (domain), PET-10 | Complete a placement and close competing cases atomically | FR-02, FR-05, FR-08, FR-09 | Partial: manager finalization shipped in PET-43; competing-case closure planned | 1.0 | ApplicationFinalizationEndpointTests covers Manager-only finalization, history and rollback. Verify closure of Luna's competing cases in PET-44 and PET-50. |
-| FR-07 | System / Functional | Simulated client CR-3, one-placement rule (domain) | Prevent conflicting placements under sequential and concurrent requests | FR-06 | Planned | 1.0 | Verify one Finalized record and a 409 for the losing request; check state and rejected-attempt audit (PET-45, PET-46, PET-50). |
+| FR-07 | System / Functional | Simulated client CR-3, one-placement rule (domain) | Prevent conflicting placements under sequential and concurrent requests | FR-06 | Partial: a sequential second finalization of the same application returns 409 (PET-43); concurrent requests and the rejected-attempt audit planned | 1.0 | ApplicationFinalizationEndpointTests.finalizingTwiceReturnsConflictAndChangesNothingMore covers the sequential case. Verify one Finalized record and a 409 for the losing concurrent request; check state and rejected-attempt audit (PET-45, PET-46, PET-50). See FS-02 and SC-03. |
 | FR-08 | System / Functional | Shelter audit needs (domain), PET-11 | Reconstruct decisions without recording rolled-back transitions | FR-09 | Partial: history shipped, rejected-finalization audit planned | 1.1 | StatusHistoryServiceTests and StatusHistoryEndpointTests cover recording and access. PET-45 and PET-50 cover the failed-finalization audit and rollback. |
 | FR-09 | System / Functional | Shelter role policy (domain), PET-9 | Keep protected actions within the permitted roles | None | Implemented | 1.0 | SecurityTests cover unauthenticated and forbidden requests and representative permitted actions (PET-39). |
 | FR-10 | System / Functional | Simulated OQ-2, animal welfare (domain) | Give the manager case-specific advice before placement | FR-06, FR-09 | Provisional; decision pending | 1.0 | Walk through a flagged and a routine case once scope is confirmed (PET-63). |
@@ -126,7 +220,7 @@ Dependencies list other requirements needed to satisfy the statement. Status des
 
 ### Organizational development
 
-| ID | Classification | Source | Rationale | Dependencies | Status at v1.4 | Version | Verification method |
+| ID | Classification | Source | Rationale | Dependencies | Status at v1.5 | Version | Verification method |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | NFR-04 | System / Non-functional | Course automated verification, PET-15 | Reproduce the build and test result locally and in CI | None | Initial check passed; release and independent checks pending | 1.4 | Capture local wrapper output, job URL and JDK for each run (PET-51, PET-53). |
 | ODR-01 | Organizational / Non-functional | Team Kanban policy and README review rules | Ensure every merge has an accountable review | NFR-04 | Policy recorded; enforcement gaps tracked by PET-65 | 1.4 | Compare review, CI and merge timestamps per merged PR. Align the Definition of Done with the revision-level check and record deviations in PET-65. |
