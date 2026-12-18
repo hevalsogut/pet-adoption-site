@@ -2,6 +2,7 @@ package com.petadoption.application;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
 import java.util.List;
 import java.util.Map;
@@ -70,6 +71,11 @@ abstract class ApplicationDecisionEndpointTestSupport {
 	protected ResultActions decide(String action, String username, String json) throws Exception {
 		return mockMvc.perform(post("/api/applications/{id}/" + action, applicationId)
 				.with(httpBasic(username, username)).contentType(MediaType.APPLICATION_JSON).content(json));
+	}
+
+	protected ResultActions recordHomeCheck(String username, String json) throws Exception {
+		return mockMvc.perform(put("/api/applications/{id}/home-check", applicationId)
+			.with(httpBasic(username, username)).contentType(MediaType.APPLICATION_JSON).content(json));
 	}
 
 	/** Posts the action without a request body, as the endpoints that take none expect. */
