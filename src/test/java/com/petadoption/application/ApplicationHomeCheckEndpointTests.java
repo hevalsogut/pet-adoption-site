@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -26,14 +27,22 @@ class ApplicationHomeCheckEndpointTests extends ApplicationDecisionEndpointTestS
 
 	@Test
 	void approvingWithoutAHomeCheckChangesNothing() throws Exception {
-		decide("approve", "staff", APPROVAL_REASON).andExpect(status().isConflict());
+		decide("approve", "staff", APPROVAL_REASON)
+			.andExpect(status().isConflict())
+			.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+			.andExpect(jsonPath("$.title").value("Application not accepted"))
+			.andExpect(jsonPath("$.detail").value("A passed home check is required before approval."));
 		assertStillInReview();
 	}
 
 	@Test
 	void failedHomeCheckBlocksApprovalWithoutRejectingTheApplication() throws Exception {
 		recordHomeCheck("staff", FAILED).andExpect(status().isOk());
-		decide("approve", "staff", APPROVAL_REASON).andExpect(status().isConflict());
+		decide("approve", "staff", APPROVAL_REASON)
+			.andExpect(status().isConflict())
+			.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+			.andExpect(jsonPath("$.title").value("Application not accepted"))
+			.andExpect(jsonPath("$.detail").value("A passed home check is required before approval."));
 		assertStillInReview();
 	}
 
@@ -79,7 +88,11 @@ class ApplicationHomeCheckEndpointTests extends ApplicationDecisionEndpointTestS
 	void aFailedReplacementSupersedesAnEarlierPass() throws Exception {
 		recordHomeCheck("staff", PASSED).andExpect(status().isOk());
 		recordHomeCheck("manager", FAILED).andExpect(status().isOk());
-		decide("approve", "manager", APPROVAL_REASON).andExpect(status().isConflict());
+		decide("approve", "manager", APPROVAL_REASON)
+			.andExpect(status().isConflict())
+			.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+			.andExpect(jsonPath("$.title").value("Application not accepted"))
+			.andExpect(jsonPath("$.detail").value("A passed home check is required before approval."));
 		assertStillInReview();
 	}
 
@@ -137,7 +150,11 @@ class ApplicationHomeCheckEndpointTests extends ApplicationDecisionEndpointTestS
 	@ValueSource(strings = {"SUBMITTED", "APPROVED", "REJECTED", "WITHDRAWN", "CLOSED", "FINALIZED"})
 	void recordingOutsideInReviewChangesNothing(String state) throws Exception {
 		jdbc.update("UPDATE adoption_application SET status = ? WHERE id = ?", state, applicationId);
-		recordHomeCheck("staff", PASSED).andExpect(status().isConflict());
+		recordHomeCheck("staff", PASSED)
+			.andExpect(status().isConflict())
+			.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+			.andExpect(jsonPath("$.title").value("Application not accepted"))
+			.andExpect(jsonPath("$.detail").value("A home check can only be recorded for an application in review."));
 		assertThat(applicationStatus()).isEqualTo(state);
 		assertThat(jdbc.queryForObject("SELECT home_check_result FROM adoption_application WHERE id = ?",
 				String.class, applicationId)).isNull();
