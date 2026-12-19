@@ -31,8 +31,7 @@ public class ApplicationDecisionService {
 	public ApplicationResponse recordHomeCheck(Long id, HomeCheckResult result, String note) {
 		AdoptionApplication application = findForDecision(id);
 		if (application.getStatus() != ApplicationStatus.IN_REVIEW) {
-			throw new ResponseStatusException(HttpStatus.CONFLICT,
-					"A home check can only be recorded for an application in review.");
+			throw new HomeCheckConflictException("A home check can only be recorded for an application in review.");
 		}
 		application.recordHomeCheck(result, note, signedInUser.account());
 		return ApplicationResponse.from(application, true);
@@ -43,8 +42,7 @@ public class ApplicationDecisionService {
 		AdoptionApplication application = findForDecision(id);
 		if (application.getStatus() == ApplicationStatus.IN_REVIEW
 				&& application.getHomeCheckResult() != HomeCheckResult.PASSED) {
-			throw new ResponseStatusException(HttpStatus.CONFLICT,
-					"A passed home check is required before approval.");
+			throw new HomeCheckConflictException("A passed home check is required before approval.");
 		}
 		Animal animal = animals.findByIdForUpdate(application.getAnimal().getId())
 			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));

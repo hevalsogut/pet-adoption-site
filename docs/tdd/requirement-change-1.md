@@ -26,3 +26,7 @@ FR-11 lets Staff and Managers record or replace a Passed or Failed result for an
 - `PUT /api/applications/{id}/home-check` validates the result and note and uses the application's row lock, shared with approval and rejection. Approval reads the current result while holding the lock and requires Passed before changing either status.
 - Flyway V7 adds nullable result, note, actor and time columns and checks that a record is complete. Existing applications retain their current statuses. Staff and Managers can read a recorded check in the existing application detail response.
 - On 19 December 2026 using JDK 21 on Windows, `mvnw.cmd -B -ntp clean verify` ran **286 tests** with zero failures, errors or skips. All 21 home-check endpoint tests and all 8 approval endpoint tests passed. See the [green run output](../tdd-evidence/PET-72-green.txt).
+
+## PR review follow-up
+
+Commit `c21bd52` adds Problem Details assertions for approval without a Passed check and for recording a check outside In Review. The test-first run failed nine cases because the content type was absent. Both conflicts now use the existing HTTP 409 problem handler with a title and a specific detail. The full clean verification passed again with 286 tests and no failures, errors or skips.
