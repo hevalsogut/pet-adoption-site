@@ -17,11 +17,13 @@ class HealthEndpointTests {
 	@Autowired
 	private MockMvc mockMvc;
 
+	// PET-76 CONTROLLED FAULT: this assertion is wrong on purpose to make CI fail.
+	// It is reverted by the corrective commit and must never reach main.
 	@Test
 	void healthEndpointReportsUp() throws Exception {
 		mockMvc.perform(get("/actuator/health"))
 			.andExpect(status().isOk())
-			.andExpect(jsonPath("$.status").value("UP"));
+			.andExpect(jsonPath("$.status").value("DOWN"));
 	}
 
 }
