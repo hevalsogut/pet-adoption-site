@@ -16,6 +16,7 @@ import com.petadoption.animal.AnimalNotFoundException;
 import com.petadoption.animal.InvalidAnimalStatusTransitionException;
 import com.petadoption.application.AnimalNotAvailableException;
 import com.petadoption.application.DuplicateOpenApplicationException;
+import com.petadoption.application.HomeCheckConflictException;
 import com.petadoption.application.InvalidApplicationStatusTransitionException;
 
 /**
@@ -63,7 +64,8 @@ public class ApiExceptionHandler {
 		return problem;
 	}
 
-	@ExceptionHandler({ AnimalNotAvailableException.class, DuplicateOpenApplicationException.class })
+	@ExceptionHandler({ AnimalNotAvailableException.class, DuplicateOpenApplicationException.class,
+			HomeCheckConflictException.class })
 	ProblemDetail applicationRefused(RuntimeException exception) {
 		ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
 		problem.setTitle("Application not accepted");

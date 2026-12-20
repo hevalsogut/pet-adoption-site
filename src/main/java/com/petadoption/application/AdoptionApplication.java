@@ -49,6 +49,20 @@ public class AdoptionApplication {
 	@Column(name = "submitted_at", nullable = false, updatable = false)
 	private LocalDateTime submittedAt;
 
+	@Enumerated(EnumType.STRING)
+	@Column(name = "home_check_result", length = 10)
+	private HomeCheckResult homeCheckResult;
+
+	@Column(name = "home_check_note", length = 500)
+	private String homeCheckNote;
+
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "home_check_recorded_by")
+	private UserAccount homeCheckRecordedBy;
+
+	@Column(name = "home_check_recorded_at")
+	private LocalDateTime homeCheckRecordedAt;
+
 	protected AdoptionApplication() {
 		// For JPA.
 	}
@@ -97,6 +111,29 @@ public class AdoptionApplication {
 		}
 		this.status = newStatus;
 		this.statusReason = reason;
+	}
+
+	void recordHomeCheck(HomeCheckResult result, String note, UserAccount actor) {
+		homeCheckResult = result;
+		homeCheckNote = note;
+		homeCheckRecordedBy = actor;
+		homeCheckRecordedAt = LocalDateTime.now();
+	}
+
+	public HomeCheckResult getHomeCheckResult() {
+		return homeCheckResult;
+	}
+
+	public String getHomeCheckNote() {
+		return homeCheckNote;
+	}
+
+	public UserAccount getHomeCheckRecordedBy() {
+		return homeCheckRecordedBy;
+	}
+
+	public LocalDateTime getHomeCheckRecordedAt() {
+		return homeCheckRecordedAt;
 	}
 
 	public LocalDateTime getSubmittedAt() {

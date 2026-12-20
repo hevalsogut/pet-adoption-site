@@ -43,7 +43,7 @@ public class ApplicationQueryService {
 		return applications.findById(id)
 			.filter(application -> user.getRole() != Role.APPLICANT
 					|| application.getApplicant().getId().equals(user.getId()))
-			.map(ApplicationResponse::from)
+			.map(application -> ApplicationResponse.from(application, user.getRole() != Role.APPLICANT))
 			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
 	}
 
