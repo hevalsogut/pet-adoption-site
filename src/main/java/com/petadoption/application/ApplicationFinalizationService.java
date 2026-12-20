@@ -48,7 +48,7 @@ public class ApplicationFinalizationService {
 	 * @throws InvalidApplicationStatusTransitionException if the application is not Approved
 	 * @throws com.petadoption.animal.InvalidAnimalStatusTransitionException if the animal is not On Hold
 	 */
-	@Transactional
+	@Transactional(noRollbackFor = FinalizationAlreadyCompletedException.class)
 	public AdoptionApplication finalizeApplication(Long id) {
 		Long animalId = applications.findAnimalIdById(id)
 			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
@@ -59,6 +59,12 @@ public class ApplicationFinalizationService {
 			.filter(candidate -> candidate.getId().equals(id))
 			.findFirst()
 			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+
+		if (forAnimal.stream().anyMatch(candidate -> candidate.getStatus() == ApplicationStatus.FINALIZED)) {
+			FinalizationAlreadyCompletedException refusal = new FinalizationAlreadyCompletedException();
+			history.recordRejectedFinalization(application.getId(), refusal.getMessage());
+			throw refusal;
+		}
 
 		history.changeApplicationStatus(application, ApplicationStatus.FINALIZED, FINALIZED_REASON);
 		history.changeAnimalStatus(animal, AnimalStatus.ADOPTED, FINALIZED_REASON);

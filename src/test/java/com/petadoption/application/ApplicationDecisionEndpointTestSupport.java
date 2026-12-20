@@ -62,6 +62,7 @@ abstract class ApplicationDecisionEndpointTestSupport {
 	@AfterEach
 	void deleteFixture() {
 		if (applicationId != null) {
+			jdbc.update("DELETE FROM finalization_rejection WHERE application_id = ?", applicationId);
 			jdbc.update("DELETE FROM status_change WHERE application_id = ? OR animal_id = ?", applicationId, animalId);
 			jdbc.update("DELETE FROM adoption_application WHERE id = ?", applicationId);
 			jdbc.update("DELETE FROM pet WHERE id = ?", animalId);

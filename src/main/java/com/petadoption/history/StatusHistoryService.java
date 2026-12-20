@@ -1,5 +1,6 @@
 package com.petadoption.history;
 
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,10 +28,12 @@ public class StatusHistoryService {
 	private final StatusChangeRepository changes;
 
 	private final SignedInUser signedInUser;
+	private final JdbcTemplate jdbc;
 
-	public StatusHistoryService(StatusChangeRepository changes, SignedInUser signedInUser) {
+	public StatusHistoryService(StatusChangeRepository changes, SignedInUser signedInUser, JdbcTemplate jdbc) {
 		this.changes = changes;
 		this.signedInUser = signedInUser;
+		this.jdbc = jdbc;
 	}
 
 	/**
@@ -57,6 +60,14 @@ public class StatusHistoryService {
 		ApplicationStatus previous = application.getStatus();
 		application.changeStatus(newStatus, reason);
 		changes.save(StatusChange.ofApplication(application, previous, newStatus, actor, reason));
+	}
+
+	/** Records a refused second finalization separately from committed status changes (FR-08). */
+	public void recordRejectedFinalization(Long applicationId, String reason) {
+		jdbc.update("""
+				INSERT INTO finalization_rejection (application_id, actor_id, reason)
+				VALUES (?, ?, ?)
+				""", applicationId, signedInUser.account().getId(), reason);
 	}
 
 	/**

@@ -89,6 +89,10 @@ class ApplicationClosureOnFinalizationTests {
 	@AfterEach
 	void deleteFixture() {
 		for (Animal animal : List.of(luna, milo)) {
+			jdbc.update("""
+					DELETE FROM finalization_rejection
+					WHERE application_id IN (SELECT id FROM adoption_application WHERE animal_id = ?)
+					""", animal.getId());
 			jdbc.update("DELETE FROM status_change WHERE animal_id = ? OR application_id IN "
 					+ "(SELECT id FROM adoption_application WHERE animal_id = ?)", animal.getId(), animal.getId());
 			jdbc.update("DELETE FROM adoption_application WHERE animal_id = ?", animal.getId());

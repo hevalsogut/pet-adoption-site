@@ -43,6 +43,9 @@ public class AdoptionApplication {
 	@Column(nullable = false, length = 20)
 	private ApplicationStatus status = ApplicationStatus.SUBMITTED;
 
+	@Column(name = "finalized_slot")
+	private Boolean finalizedSlot;
+
 	@Column(name = "status_reason", length = 500)
 	private String statusReason;
 
@@ -110,6 +113,7 @@ public class AdoptionApplication {
 			throw new InvalidApplicationStatusTransitionException(status, newStatus);
 		}
 		this.status = newStatus;
+		this.finalizedSlot = newStatus == ApplicationStatus.FINALIZED ? Boolean.TRUE : null;
 		this.statusReason = reason;
 	}
 
