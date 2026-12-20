@@ -16,6 +16,7 @@ import com.petadoption.animal.AnimalNotFoundException;
 import com.petadoption.animal.InvalidAnimalStatusTransitionException;
 import com.petadoption.application.AnimalNotAvailableException;
 import com.petadoption.application.DuplicateOpenApplicationException;
+import com.petadoption.application.FinalizationAlreadyCompletedException;
 import com.petadoption.application.HomeCheckConflictException;
 import com.petadoption.application.InvalidApplicationStatusTransitionException;
 
@@ -57,7 +58,7 @@ public class ApiExceptionHandler {
 	}
 
 	@ExceptionHandler({ InvalidAnimalStatusTransitionException.class,
-			InvalidApplicationStatusTransitionException.class })
+			InvalidApplicationStatusTransitionException.class, FinalizationAlreadyCompletedException.class })
 	ProblemDetail forbiddenStatusChange(RuntimeException exception) {
 		ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
 		problem.setTitle("Status change not allowed");

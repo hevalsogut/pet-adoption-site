@@ -1,0 +1,11 @@
+PET-45 red run, 20 December 2026 (Europe/Istanbul)
+Revision: 8f59460
+Command: mvnw.cmd -B -ntp test -Dtest=ApplicationClosureOnFinalizationTests
+
+[ERROR] Tests run: 11, Failures: 3, Errors: 0, Skipped: 0, Time elapsed: 13.22 s <<< FAILURE! -- in com.petadoption.application.ApplicationClosureOnFinalizationTests
+Expecting code to raise a throwable.
+[ERROR]   ApplicationClosureOnFinalizationTests.attemptingToFinalizeAClosedCompetitorAlsoRecordsTheRejection:248 JSON path "$.detail" expected:<This animal already has a finalized application.> but was:<An application cannot change from CLOSED to FINALIZED.>
+[ERROR]   ApplicationClosureOnFinalizationTests.databaseRejectsTwoFinalizedApplicationsForTheSameAnimal:259
+Expecting code to raise a throwable.
+[ERROR]   ApplicationClosureOnFinalizationTests.secondFinalizationPreservesApprovedApplicationAndRecordsOnlyTheRejectedAttempt:228 JSON path "$.detail" expected:<This animal already has a finalized application.> but was:<An animal cannot change from ADOPTED to ADOPTED.>
+[ERROR] Tests run: 11, Failures: 3, Errors: 0, Skipped: 0

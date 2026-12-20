@@ -1,0 +1,12 @@
+PET-45 verification, 20 December 2026 (Europe/Istanbul)
+Environment: Windows, JDK 21, Maven Wrapper, H2 test profile
+
+Green revision: 2ad4d0c
+Command: mvnw.cmd -B -ntp test -Dtest=ApplicationClosureOnFinalizationTests,ApplicationFinalizationEndpointTests,FinalizationLockOrderConcurrencyTests
+[INFO] Tests run: 27, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+
+Full run after refactor and fixture update: 5c19c5e
+Command: mvnw.cmd -B -ntp clean verify
+[INFO] Tests run: 298, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS

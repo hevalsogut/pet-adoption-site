@@ -62,6 +62,7 @@ abstract class ApplicationDecisionEndpointTestSupport {
 	@AfterEach
 	void deleteFixture() {
 		if (applicationId != null) {
+			jdbc.update("DELETE FROM finalization_rejection WHERE application_id = ?", applicationId);
 			jdbc.update("DELETE FROM status_change WHERE application_id = ? OR animal_id = ?", applicationId, animalId);
 			jdbc.update("DELETE FROM adoption_application WHERE id = ?", applicationId);
 			jdbc.update("DELETE FROM pet WHERE id = ?", animalId);
@@ -82,6 +83,12 @@ abstract class ApplicationDecisionEndpointTestSupport {
 	protected ResultActions perform(String action, String username) throws Exception {
 		return mockMvc.perform(post("/api/applications/{id}/" + action, applicationId)
 				.with(httpBasic(username, username)));
+	}
+
+	protected void setApplicationFixtureStatus(ApplicationStatus status) {
+		Boolean finalizedSlot = status == ApplicationStatus.FINALIZED ? Boolean.TRUE : null;
+		jdbc.update("UPDATE adoption_application SET status = ?, finalized_slot = ? WHERE id = ?",
+				status.name(), finalizedSlot, applicationId);
 	}
 
 	protected String applicationStatus() {

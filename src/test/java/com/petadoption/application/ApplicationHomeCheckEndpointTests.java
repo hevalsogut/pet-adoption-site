@@ -149,7 +149,7 @@ class ApplicationHomeCheckEndpointTests extends ApplicationDecisionEndpointTestS
 	@ParameterizedTest
 	@ValueSource(strings = {"SUBMITTED", "APPROVED", "REJECTED", "WITHDRAWN", "CLOSED", "FINALIZED"})
 	void recordingOutsideInReviewChangesNothing(String state) throws Exception {
-		jdbc.update("UPDATE adoption_application SET status = ? WHERE id = ?", state, applicationId);
+		setApplicationFixtureStatus(ApplicationStatus.valueOf(state));
 		recordHomeCheck("staff", PASSED)
 			.andExpect(status().isConflict())
 			.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
