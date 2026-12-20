@@ -37,15 +37,23 @@ public class ApplicationDecisionService {
 		return ApplicationResponse.from(application, true);
 	}
 
+	/**
+	 * Staff or a Manager approves an In Review application with a passed home check (FR-05, CHG-1). The
+	 * animal is locked before the application, the same order as finalization (architecture decision D1,
+	 * PET-44): finalization locks several applications of one animal, and the opposite order here would
+	 * deadlock with it.
+	 */
 	@Transactional
 	public AdoptionApplication approve(Long id, String reason) {
+		Long animalId = applications.findAnimalIdById(id)
+			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+		Animal animal = animals.findByIdForUpdate(animalId)
+			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
 		AdoptionApplication application = findForDecision(id);
 		if (application.getStatus() == ApplicationStatus.IN_REVIEW
 				&& application.getHomeCheckResult() != HomeCheckResult.PASSED) {
 			throw new HomeCheckConflictException("A passed home check is required before approval.");
 		}
-		Animal animal = animals.findByIdForUpdate(application.getAnimal().getId())
-			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
 
 		history.changeApplicationStatus(application, ApplicationStatus.APPROVED, reason);
 		if (animal.getStatus() != AnimalStatus.ON_HOLD) {

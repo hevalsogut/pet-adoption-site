@@ -1,0 +1,22 @@
+PET-44 green run
+Run finished 11:39:34, 20 December 2026 (Europe/Istanbul), after the closures, the "Adoption completed" reason and the animal-first lock order (findAnimalIdById, findByAnimalIdForUpdate) were added to finalization and approval.
+The implementation was written with Claude Code after the red run finished (11:38:45).
+Command: ./mvnw -B -ntp test -Dtest='ApplicationClosureOnFinalizationTests,FinalizationLockOrderConcurrencyTests,ApplicationFinalizationEndpointTests,ApplicationApprovalEndpointTests,ApplicationHomeCheckEndpointTests' (eclipse-temurin:21-jdk Docker image)
+
+Tests run: 21, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.820 s -- in com.petadoption.application.ApplicationHomeCheckEndpointTests
+Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.442 s -- in com.petadoption.application.FinalizationLockOrderConcurrencyTests
+Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.626 s -- in com.petadoption.application.ApplicationClosureOnFinalizationTests
+Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.692 s -- in com.petadoption.application.ApplicationApprovalEndpointTests
+Tests run: 15, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.864 s -- in com.petadoption.application.ApplicationFinalizationEndpointTests
+Tests run: 53, Failures: 0, Errors: 0, Skipped: 0
+BUILD SUCCESS
+
+Fault-injection check 1, lock order (same morning): finalization was changed to lock the application, then the animal, then the other applications, and approval to lock the application before the animal (the order PET-43 would have grown into). FinalizationLockOrderConcurrencyTests failed in 3 of 3 runs, with H2 reporting:
+  Deadlock detected. The current transaction was rolled back. Details: "pet"
+  failing rounds: 0, 8 and 0 (assertion '[round n: approve B]' expected SUCCEEDED or REFUSED)
+The order was restored, and the test then passed in 3 of 3 runs.
+
+Fault-injection check 2, closing too much: the isOpen() filter was removed so every other application is closed. Result:
+  ApplicationClosureOnFinalizationTests.endedApplicationsKeepTheirStatusAndGetNoHistory:148 Status expected:<200> but was:<409>
+  Tests run: 8, Failures: 1
+The filter was restored. So the tests that already passed in the red run do guard against closing ended applications.

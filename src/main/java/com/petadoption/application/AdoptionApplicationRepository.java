@@ -32,4 +32,18 @@ public interface AdoptionApplicationRepository extends JpaRepository<AdoptionApp
 	@Query("select a from AdoptionApplication a where a.id = :id")
 	Optional<AdoptionApplication> findByIdForUpdate(@Param("id") Long id);
 
+	/**
+	 * The animal of an application, read without loading or locking the application. Approval and
+	 * finalization use it to lock the animal before the application (PET-44, architecture decision D1).
+	 * A scalar query on purpose: a loaded entity would stay in the persistence context, and a later
+	 * locking query would return that copy without refreshing its status.
+	 */
+	@Query("select a.animal.id from AdoptionApplication a where a.id = :id")
+	Optional<Long> findAnimalIdById(@Param("id") Long id);
+
+	/** Every application for the animal, locked in id order, so concurrent callers lock them in the same order (PET-44). */
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	@Query("select a from AdoptionApplication a where a.animal.id = :animalId order by a.id")
+	List<AdoptionApplication> findByAnimalIdForUpdate(@Param("animalId") Long animalId);
+
 }
