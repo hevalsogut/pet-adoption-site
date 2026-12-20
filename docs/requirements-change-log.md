@@ -34,6 +34,8 @@ The change modifies a rule that is already implemented: approval (FR-05, PET-41,
 - **FR-05 (changed).** Approval additionally requires a recorded home check result of `PASSED`. Without a result, or with `FAILED`, approval returns 409 and neither the application, the animal nor the history changes. Rejection does not need a home check. A failed home check does not reject the application by itself; Staff reject it with a reason as before.
 - Recording a home check does not change the application status, so it creates no status-change entry (FR-08 is unchanged). The stored actor and time are the audit record for the check.
 
+**Known MVP limitation (PET-26-03).** Recording a new home check replaces the previous result, note, actor and time. Status history retains application status changes, so it cannot reconstruct earlier home check results. PET-63 will ask the simulated client whether earlier results must be retained. If required, consider it for PET-73.
+
 ### CHG-1 impact analysis
 
 | Area | Item | Impact |

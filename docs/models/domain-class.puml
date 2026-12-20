@@ -19,8 +19,8 @@ class Application {
   submittedAt
   homeCheckResult : HomeCheckResult [0..1]
   homeCheckNote [0..1]
-  homeCheckBy : UserAccount [0..1]
-  homeCheckAt [0..1]
+  homeCheckRecordedBy : UserAccount [0..1]
+  homeCheckRecordedAt [0..1]
 }
 
 class UserAccount {
