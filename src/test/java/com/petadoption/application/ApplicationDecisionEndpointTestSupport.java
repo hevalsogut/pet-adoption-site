@@ -85,6 +85,12 @@ abstract class ApplicationDecisionEndpointTestSupport {
 				.with(httpBasic(username, username)));
 	}
 
+	protected void setApplicationFixtureStatus(ApplicationStatus status) {
+		Boolean finalizedSlot = status == ApplicationStatus.FINALIZED ? Boolean.TRUE : null;
+		jdbc.update("UPDATE adoption_application SET status = ?, finalized_slot = ? WHERE id = ?",
+				status.name(), finalizedSlot, applicationId);
+	}
+
 	protected String applicationStatus() {
 		return jdbc.queryForObject("SELECT status FROM adoption_application WHERE id = ?", String.class, applicationId);
 	}

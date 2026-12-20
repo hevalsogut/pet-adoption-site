@@ -53,7 +53,7 @@ class ApplicationRejectionEndpointTests extends ApplicationDecisionEndpointTestS
 	@ParameterizedTest
 	@EnumSource(value = ApplicationStatus.class, names = "IN_REVIEW", mode = EnumSource.Mode.EXCLUDE)
 	void statusOtherThanInReviewReturnsConflict(ApplicationStatus origin) throws Exception {
-		jdbc.update("UPDATE adoption_application SET status = ? WHERE id = ?", origin.name(), applicationId);
+		setApplicationFixtureStatus(origin);
 		decide(REJECT, "staff", REASON).andExpect(status().isConflict());
 		assertThat(applicationStatus()).isEqualTo(origin.name());
 		assertThat(animalStatus()).isEqualTo("AVAILABLE");
