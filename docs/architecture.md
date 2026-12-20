@@ -93,7 +93,7 @@ Status codes are the same across the interface: 200 or 201 on success, 400 for i
 | Optimistic locking (`@Version`) | No waiting. Also catches a write path that forgot to lock. | The loser fails at commit with `OptimisticLockException`, which must be mapped to 409. A client can retry and then hit the state model anyway. Needs a migration for the version column. |
 | Database constraints only | The database guarantees the rule even for direct SQL. | Covers only rules that fit a constraint, such as one Finalized application per animal. It cannot express transitions. |
 
-**Trade-off.** We accept short waits on one row, which is fine at shelter scale (NFR-02 measures it), and the discipline of one lock order. In exchange, a concurrent request behaves exactly like a sequential one. The other two are added where they help. PET-45 adds a database constraint for at most one Finalized application per animal. PET-46 adds a version field and a test with two simultaneous finalizations, as a second line of defence. With both in place, a missed lock still cannot produce two placements.
+**Trade-off.** We accept short waits on one row, which is fine at shelter scale (NFR-02 measures it), and the discipline of one lock order. In exchange, a concurrent request behaves exactly like a sequential one. The other two are added where they help. PET-45 enforces one Finalized application per animal with a database constraint. PET-46 plans an optimistic version field and a test with two simultaneous finalizations.
 
 ### D2. Role rules in `SecurityConfig` for requests with a body, `@PreAuthorize` otherwise
 
