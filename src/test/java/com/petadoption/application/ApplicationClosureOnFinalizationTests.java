@@ -1,6 +1,7 @@
 package com.petadoption.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -16,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -213,6 +215,66 @@ class ApplicationClosureOnFinalizationTests {
 	@Test
 	void unknownApplicationStillGetsNotFound() throws Exception {
 		finalizeAsManager(Long.MAX_VALUE).andExpect(status().isNotFound());
+	}
+
+	@Test
+	void secondFinalizationPreservesApprovedApplicationAndRecordsOnlyTheRejectedAttempt() throws Exception {
+		Long winner = application(luna, applicantA, ApplicationStatus.FINALIZED);
+		Long attempted = application(luna, applicantB, ApplicationStatus.APPROVED);
+		jdbc.update("UPDATE pet SET status = 'ADOPTED' WHERE id = ?", luna.getId());
+
+		finalizeAsManager(attempted)
+			.andExpect(status().isConflict())
+			.andExpect(jsonPath("$.detail").value("This animal already has a finalized application."));
+
+		assertThat(statusAndReason(winner)).containsExactly("FINALIZED", "Adoption completed");
+		assertThat(statusAndReason(attempted)).containsExactly("APPROVED", "Home check passed");
+		assertThat(jdbc.queryForObject("SELECT status FROM pet WHERE id = ?", String.class, luna.getId()))
+			.isEqualTo("ADOPTED");
+		assertThat(history(winner)).isEmpty();
+		assertThat(history(attempted)).isEmpty();
+		assertThat(animalHistory(luna)).isEmpty();
+		assertRejectedAttempt(attempted);
+	}
+
+	@Test
+	void attemptingToFinalizeAClosedCompetitorAlsoRecordsTheRejection() throws Exception {
+		Long winner = application(luna, applicantA, ApplicationStatus.APPROVED);
+		Long attempted = application(luna, applicantB, ApplicationStatus.APPROVED);
+		finalizeAsManager(winner).andExpect(status().isOk());
+
+		finalizeAsManager(attempted)
+			.andExpect(status().isConflict())
+			.andExpect(jsonPath("$.detail").value("This animal already has a finalized application."));
+
+		assertThat(statusAndReason(attempted)).containsExactly("CLOSED", "animal placed");
+		assertThat(history(attempted)).hasSize(1);
+		assertRejectedAttempt(attempted);
+	}
+
+	@Test
+	void databaseRejectsTwoFinalizedApplicationsForTheSameAnimal() {
+		application(luna, applicantA, ApplicationStatus.FINALIZED);
+
+		assertThatThrownBy(() -> application(luna, applicantB, ApplicationStatus.FINALIZED))
+			.isInstanceOf(DataIntegrityViolationException.class);
+
+		application(milo, applicantB, ApplicationStatus.FINALIZED);
+		assertThat(jdbc.queryForObject("""
+				SELECT COUNT(*) FROM adoption_application WHERE animal_id = ? AND status = 'FINALIZED'
+				""", Long.class, luna.getId())).isEqualTo(1L);
+	}
+
+	private void assertRejectedAttempt(Long attempted) {
+		assertThat(jdbc.queryForList("""
+				SELECT u.username AS actor, a.reason, a.occurred_at
+				FROM finalization_rejection a JOIN app_user u ON a.actor_id = u.id
+				WHERE a.application_id = ?
+				""", attempted)).singleElement().satisfies(entry -> {
+					assertThat(entry).containsEntry("actor", "manager")
+						.containsEntry("reason", "This animal already has a finalized application.");
+					assertThat(entry.get("occurred_at")).isNotNull();
+				});
 	}
 
 	private ResultActions finalizeAsManager(Long id) throws Exception {
