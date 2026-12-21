@@ -9,7 +9,10 @@ import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabas
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 // Uses the H2 database from application-test.properties, so Flyway builds the schema
 // and Hibernate validates the entity against it.
@@ -73,6 +76,31 @@ class AnimalRepositoryTests {
 				.extracting(Animal::getId)
 				.contains(available.getId())
 				.doesNotContain(adopted.getId());
+	}
+
+	@Test
+	@Transactional(propagation = Propagation.NOT_SUPPORTED)
+	void staleAnimalEditCannotOverwriteACommittedStatusChange() {
+		Animal animal = animalRepository.saveAndFlush(new Animal("Luna", "DOG", null, null, null));
+		Long id = animal.getId();
+		try {
+			Animal stale = animalRepository.findById(id).orElseThrow();
+			Animal current = animalRepository.findById(id).orElseThrow();
+			current.changeStatus(AnimalStatus.ON_HOLD, "Application approved");
+			animalRepository.saveAndFlush(current);
+
+			stale.setName("Stale edit");
+			assertThatThrownBy(() -> animalRepository.saveAndFlush(stale))
+				.isInstanceOf(OptimisticLockingFailureException.class);
+
+			Animal reloaded = animalRepository.findById(id).orElseThrow();
+			assertThat(reloaded.getName()).isEqualTo("Luna");
+			assertThat(reloaded.getStatus()).isEqualTo(AnimalStatus.ON_HOLD);
+			assertThat(reloaded.getStatusReason()).isEqualTo("Application approved");
+		}
+		finally {
+			animalRepository.deleteById(id);
+		}
 	}
 
 	@Test
