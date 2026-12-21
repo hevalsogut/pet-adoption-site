@@ -1,0 +1,48 @@
+@startuml
+title Submit an adoption application (PET-74, FS-01)
+hide footbox
+autonumber
+
+actor Applicant
+participant ApplicationController as Controller
+participant ApplicationService as Service
+participant SignedInUser as Identity
+participant AnimalRepository as Animals
+participant AdoptionApplicationRepository as Apps
+participant StatusHistoryService as History
+participant StatusChangeRepository as Changes
+
+Applicant -> Controller: POST /api/applications { animalId }
+note over Controller
+  Preconditions: authenticated Applicant, valid body.
+end note
+Controller -> Service: submit(animalId)
+group One submission transaction
+  Service -> Identity: account()
+  Identity --> Service: signed-in applicant
+  Service -> Animals: findByIdForUpdate(animalId)
+  Animals --> Service: animal locked until transaction ends
+
+  alt Animal exists and is not Available
+    Service --> Controller: AnimalNotAvailableException (rollback)
+    Controller --> Applicant: 409 Problem Details: animal unavailable
+    note over Service, History: No application or history is written.
+  else Animal is Available
+    Service -> Apps: existsByAnimalIdAndApplicantIdAndStatusIn(...)
+    note over Apps: Open = Submitted, In Review, or Approved.
+    Apps --> Service: duplicate check result
+    alt Same applicant already has an open application
+      Service --> Controller: DuplicateOpenApplicationException (rollback)
+      Controller --> Applicant: 409 Problem Details: duplicate application
+      note over Service, History: Existing records and history stay unchanged.
+    else No open application for this applicant and animal
+      Service -> Apps: save(new Submitted application)
+      Apps --> Service: application with id
+      Service -> History: recordApplicationSubmitted(application)
+      History -> Changes: save submission entry (applicant, time)
+      Service --> Controller: application (commit)
+      Controller --> Applicant: 201 Created (Submitted)
+    end
+  end
+end
+@enduml
