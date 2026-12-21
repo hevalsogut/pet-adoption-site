@@ -111,6 +111,7 @@ Invalid input returns `400` with a problem response (RFC 9457). Its `errors` fie
 - GitHub branch protection is not available on our free private repository. These rules are enforced by review, not by GitHub.
 - How a CI failure is diagnosed and fixed: [docs/ci-failure.md](docs/ci-failure.md) (PET-76, a controlled failure exercise).
 - A card is Done only when it meets the [Definition of Done](docs/kanban-policies.md#definition-of-done).
+- Generative AI use is stated in each pull request and recorded in the [AI assistance log](docs/ai-assistance.md) (PET-77).
 
 ## Progress reports
 
