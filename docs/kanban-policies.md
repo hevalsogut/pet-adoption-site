@@ -77,6 +77,10 @@ A pull request that did not meet the review rule is recorded here, with its foll
 
 **Retrospective review of #23** (Veli, 18 December). The tag and branch checks, the release rehearsal, the Compose deployment, the smoke test, the rollback and the deployment notes were checked, and the historical CI and rehearsal runs had passed. One defect was found in `scripts/deploy-test.sh`, which is still on `main`. The script calls `deploy` as an `if` condition, and Bash ignores `set -e` there. So if `docker compose up` fails, the script still runs the smoke test. If the old version is still answering on the health endpoint, the script reports the new version as deployed and skips the rollback. This breaks a deployment, so it is a critical defect under item 6. Follow-up: PET-52 adds an explicit failure check before the smoke test, plus a regression test for a failed Compose start. The rollback rehearsal needs both.
 
+## AI assistance
+
+PET-77. Every pull request says whether generative AI was used: the tool, the purpose, and how its output was checked. If it was used, the author adds a row to the [AI assistance log](ai-assistance.md) in the same pull request, and the reviewer checks both. The member who submits AI-assisted work must be able to explain it without the tool. This applies from the merge of the pull request that adds the log.
+
 ## WIP limits
 
 | Column | Limit |
