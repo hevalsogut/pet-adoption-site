@@ -40,7 +40,7 @@ Part A shows the main flow for Luna, including the refusals that protect it. Par
 
 ## Rehearsal
 
-On 21 December 2026 at 19:25 (Europe/Istanbul), Hasan ran every step above with the same requests through `curl` on a clean `pet-demo` stack built from `main` at `1b8f6a7`. Every step returned the expected status and body. `GET /v3/api-docs` lists all 18 operations, so each step can also be run from Swagger UI.
+On 21 December 2026 at 19:25 (Europe/Istanbul), Claude Code ran every step above at Hasan's request, with the same requests through `curl`, on a clean `pet-demo` stack built from `main` at `1b8f6a7`. Every step returned the expected status and body. The stack was then reset, and the meeting demo ran all 18 steps in Swagger UI at 19:30 with the same results (see the [meeting notes](2026-12-21-client-meeting.md#workflow-demo)).
 
 What the demo does not show, and where it is covered instead:
 
