@@ -1,0 +1,10 @@
+PET-46 test-first run, 21 December 2026 (Europe/Istanbul)
+Revision: e2a7c91
+Command: mvnw.cmd -B -ntp test -Dtest=AnimalRepositoryTests,ApplicationClosureOnFinalizationTests
+The stale update was accepted before the version field. The two-request race already passed with the animal row lock.
+
+Expecting code to raise a throwable.
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 7.656 s -- in com.petadoption.application.ApplicationClosureOnFinalizationTests
+[ERROR]   AnimalRepositoryTests.staleAnimalEditCannotOverwriteACommittedStatusChange:93
+Expecting code to raise a throwable.
+[ERROR] Tests run: 19, Failures: 1, Errors: 0, Skipped: 0

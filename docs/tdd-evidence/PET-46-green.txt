@@ -1,0 +1,9 @@
+PET-46 clean verification, 21 December 2026 (Europe/Istanbul)
+Environment: Windows, JDK 21, Maven Wrapper and the H2 test profile.
+Command: mvnw.cmd -B -ntp clean verify
+The race returned one 200 and one 409, with one rejected-attempt audit and no loser state changes. The stale edit was refused.
+
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.589 s -- in com.petadoption.animal.AnimalRepositoryTests
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.646 s -- in com.petadoption.application.ApplicationClosureOnFinalizationTests
+[INFO] Tests run: 302, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
