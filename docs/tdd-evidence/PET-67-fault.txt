@@ -1,0 +1,53 @@
+PET-67 fault-injection run: review start without the row lock
+Revision: main at 9b7bb03 plus the fault below, in a separate git worktree. 22 December 2026, Europe/Istanbul. Lines not about the result are left out.
+Command: ./mvnw -o -B -ntp test -Dtest=ApplicationReviewConcurrencyTests (Windows, OpenJDK 21.0.11, H2 in PostgreSQL mode)
+
+The fault:
+
+diff --git a/src/main/java/com/petadoption/application/ApplicationReviewService.java b/src/main/java/com/petadoption/application/ApplicationReviewService.java
+index af0ed2c..3b1d739 100644
+--- a/src/main/java/com/petadoption/application/ApplicationReviewService.java
++++ b/src/main/java/com/petadoption/application/ApplicationReviewService.java
+@@ -31,7 +31,7 @@ public class ApplicationReviewService {
+ 	 */
+ 	@Transactional
+ 	public AdoptionApplication startReview(Long id) {
+-		AdoptionApplication application = applications.findByIdForUpdate(id)
++		AdoptionApplication application = applications.findById(id)
+ 			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+ 		history.changeApplicationStatus(application, ApplicationStatus.IN_REVIEW, null);
+ 		return application;
+
+Run 1, finished 15:49:14
+[ERROR] com.petadoption.application.ApplicationReviewConcurrencyTests.twoStaffStartingTheSameReviewAtOnceMoveItOnlyOnce -- Time elapsed: 0.844 s <<< FAILURE!
+org.opentest4j.AssertionFailedError: 
+expected: 1L
+ but was: 2L
+	at com.petadoption.application.ApplicationReviewConcurrencyTests.twoStaffStartingTheSameReviewAtOnceMoveItOnlyOnce(ApplicationReviewConcurrencyTests.java:74)
+[ERROR] Tests run: 1, Failures: 1, Errors: 0, Skipped: 0
+[ERROR] BUILD FAILURE
+
+Run 2, finished 15:49:33
+[ERROR] com.petadoption.application.ApplicationReviewConcurrencyTests.twoStaffStartingTheSameReviewAtOnceMoveItOnlyOnce -- Time elapsed: 0.712 s <<< FAILURE!
+org.opentest4j.AssertionFailedError: 
+expected: 1L
+ but was: 2L
+	at com.petadoption.application.ApplicationReviewConcurrencyTests.twoStaffStartingTheSameReviewAtOnceMoveItOnlyOnce(ApplicationReviewConcurrencyTests.java:74)
+[ERROR] Tests run: 1, Failures: 1, Errors: 0, Skipped: 0
+[ERROR] BUILD FAILURE
+
+Run 3, finished 15:49:53
+[ERROR] com.petadoption.application.ApplicationReviewConcurrencyTests.twoStaffStartingTheSameReviewAtOnceMoveItOnlyOnce -- Time elapsed: 0.739 s <<< FAILURE!
+org.opentest4j.AssertionFailedError: 
+expected: 1L
+ but was: 2L
+	at com.petadoption.application.ApplicationReviewConcurrencyTests.twoStaffStartingTheSameReviewAtOnceMoveItOnlyOnce(ApplicationReviewConcurrencyTests.java:74)
+[ERROR] Tests run: 1, Failures: 1, Errors: 0, Skipped: 0
+[ERROR] BUILD FAILURE
+
+Sequential tests with the same fault, finished 15:50:36
+Command: ./mvnw -o -B -ntp test -Dtest='ApplicationReviewEndpointTests,ApplicationWorkflowAcceptanceTests'
+[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 15.38 s -- in com.petadoption.application.ApplicationReviewEndpointTests
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.326 s -- in com.petadoption.application.ApplicationWorkflowAcceptanceTests
+[INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
