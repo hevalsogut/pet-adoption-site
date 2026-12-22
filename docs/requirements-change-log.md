@@ -97,6 +97,19 @@ In the workflow demo on 21 December, the history showed `"actorId": 2` for the p
 
 The client in that meeting was played by Claude Code, so this is simulated feedback. The observation itself comes from the running application: the [demo script](meetings/2026-12-21-workflow-demo.md) lists it among the limits seen in the rehearsal.
 
+### Source of the change
+
+PET-73 asks for a second change that comes from real feedback and is not invented to fill the report. Veli asked in the review of [#54](https://github.com/hevalsogut/pet-adoption-site/pull/54#pullrequestreview-6459498536) for feedback from a real person, or for the instructor's confirmation. What is on record:
+
+| Date | Who | What |
+| --- | --- | --- |
+| 21 December | Demo rehearsal and demo (Hasan, with Claude Code) | The history shows the actor as a number (`actorId`), not as a username |
+| 21 December | Heval, team member, in the [review of #51](https://github.com/hevalsogut/pet-adoption-site/pull/51#pullrequestreview-6444634554) | Ran the 18 demo steps again on a clean stack and confirmed that "the history shows only `actorId`" |
+| 21 December | Simulated shelter manager (played by Claude Code), decision D8 | The request: show the username |
+| 22 December | Heval, author of the PET-73 card, in the [review of #54](https://github.com/hevalsogut/pet-adoption-site/pull/54#pullrequestreview-6459751948) | The criterion was meant to stop a made-up change. The card names PET-63 and PET-60 as sources, and Heval considers it met |
+
+Limits of this record: Heval confirmed the observation but did not make the request, and prepared both reviews with Claude Code. The only request comes from the simulated client. No person outside the team has asked for the change, and the instructor has not been asked yet whether this source is enough. If the answer is no, CHG-3 stays as an implemented improvement and this section records the answer.
+
 ### New and changed rules
 
 - **FR-08 (changed).** For Staff and Managers, each entry of an application's or animal's history also contains `actorUsername`, the username of the person who acted. `actorId` stays.
