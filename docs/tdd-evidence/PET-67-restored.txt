@@ -1,0 +1,25 @@
+PET-67 runs with the correct code
+Revision: main at 9b7bb03. 22 December 2026, Europe/Istanbul. Lines not about the result are left out.
+Command: ./mvnw -o -B -ntp test -Dtest=ApplicationReviewConcurrencyTests (Windows, OpenJDK 21.0.11, H2 in PostgreSQL mode)
+
+After the fault was reverted, in the same worktree (git diff empty), finished 15:50:33
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 13.85 s -- in com.petadoption.application.ApplicationReviewConcurrencyTests
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+
+Unchanged code in a second worktree, at the same time as the three runs with the fault:
+
+Run 1, finished 15:49:14
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 13.67 s -- in com.petadoption.application.ApplicationReviewConcurrencyTests
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+
+Run 2, finished 15:49:33
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 12.28 s -- in com.petadoption.application.ApplicationReviewConcurrencyTests
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+
+Run 3, finished 15:49:53
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 12.62 s -- in com.petadoption.application.ApplicationReviewConcurrencyTests
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
