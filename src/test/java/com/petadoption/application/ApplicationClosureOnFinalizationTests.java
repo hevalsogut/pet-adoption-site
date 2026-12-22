@@ -10,6 +10,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -19,7 +24,9 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -267,6 +274,58 @@ class ApplicationClosureOnFinalizationTests {
 		assertThat(jdbc.queryForObject("""
 				SELECT COUNT(*) FROM adoption_application WHERE animal_id = ? AND status = 'FINALIZED'
 				""", Long.class, luna.getId())).isEqualTo(1L);
+	}
+
+	@Test
+	void concurrentFinalizationsAllowOneWinnerAndRejectTheOtherWithoutStateChanges() throws Exception {
+		Long a = application(luna, applicantA, ApplicationStatus.APPROVED);
+		Long b = application(luna, applicantB, ApplicationStatus.APPROVED);
+		CountDownLatch ready = new CountDownLatch(2);
+		CountDownLatch start = new CountDownLatch(1);
+
+		try (ExecutorService workers = Executors.newFixedThreadPool(2)) {
+			Future<MvcResult> first = workers.submit(() -> finalizeAtSignal(a, ready, start));
+			Future<MvcResult> second = workers.submit(() -> finalizeAtSignal(b, ready, start));
+			boolean bothReady = ready.await(10, TimeUnit.SECONDS);
+			start.countDown();
+			assertThat(bothReady).isTrue();
+
+			MockHttpServletResponse responseA = first.get(20, TimeUnit.SECONDS).getResponse();
+			MockHttpServletResponse responseB = second.get(20, TimeUnit.SECONDS).getResponse();
+			assertThat(List.of(responseA.getStatus(), responseB.getStatus())).containsExactlyInAnyOrder(200, 409);
+
+			boolean aWon = responseA.getStatus() == 200;
+			Long winner = aWon ? a : b;
+			Long loser = aWon ? b : a;
+			assertThat((aWon ? responseA : responseB).getContentAsString())
+				.contains("\"status\":\"FINALIZED\"", "\"animalStatus\":\"ADOPTED\"");
+			assertThat((aWon ? responseB : responseA).getContentAsString())
+				.contains("This animal already has a finalized application.");
+
+			assertThat(statusAndReason(winner)).containsExactly("FINALIZED", "Adoption completed");
+			assertThat(statusAndReason(loser)).containsExactly("CLOSED", "animal placed");
+			assertThat(jdbc.queryForObject("SELECT status FROM pet WHERE id = ?", String.class, luna.getId()))
+				.isEqualTo("ADOPTED");
+			assertThat(history(winner)).singleElement().satisfies(entry -> assertThat(entry)
+				.containsEntry("previous_status", "APPROVED").containsEntry("new_status", "FINALIZED"));
+			assertThat(history(loser)).singleElement().satisfies(entry -> assertThat(entry)
+				.containsEntry("previous_status", "APPROVED").containsEntry("new_status", "CLOSED")
+				.containsEntry("reason", "animal placed"));
+			assertThat(animalHistory(luna)).singleElement().satisfies(entry -> assertThat(entry)
+				.containsEntry("previous_status", "ON_HOLD").containsEntry("new_status", "ADOPTED"));
+			assertRejectedAttempt(loser);
+			assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM finalization_rejection WHERE application_id = ?",
+					Long.class, winner)).isZero();
+		}
+	}
+
+	private MvcResult finalizeAtSignal(Long applicationId, CountDownLatch ready, CountDownLatch start)
+			throws Exception {
+		ready.countDown();
+		if (!start.await(10, TimeUnit.SECONDS)) {
+			throw new IllegalStateException("Concurrent finalization start signal timed out");
+		}
+		return finalizeAsManager(applicationId).andReturn();
 	}
 
 	private void assertRejectedAttempt(Long attempted) {

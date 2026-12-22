@@ -90,10 +90,10 @@ Status codes are the same across the interface: 200 or 201 on success, 400 for i
 | Alternative | For | Against |
 | --- | --- | --- |
 | **Pessimistic lock (chosen)** | The second request is checked against the real current state, so it gets the same answer as a sequential request, with no extra code path. Simple to test (`ApplicationReviewConcurrencyTests`, `AnimalConcurrencyTests`). | Requests on the same row wait for each other. Every path that locks more than one row must follow the same order (above). Every write path must remember to use `findByIdForUpdate`. |
-| Optimistic locking (`@Version`) | No waiting. Also catches a write path that forgot to lock. | The loser fails at commit with `OptimisticLockException`, which must be mapped to 409. A client can retry and then hit the state model anyway. Needs a migration for the version column. |
+| Optimistic locking (`@Version`) | Detects a stale animal update even when the writer did not take the explicit lock. | A stale writer fails when Hibernate checks the version. The API returns 409 and the transaction rolls back. Requires a version column. |
 | Database constraints only | The database guarantees the rule even for direct SQL. | Covers only rules that fit a constraint, such as one Finalized application per animal. It cannot express transitions. |
 
-**Trade-off.** We accept short waits on one row, which is fine at shelter scale (NFR-02 measures it), and the discipline of one lock order. In exchange, a concurrent request behaves exactly like a sequential one. The other two are added where they help. PET-45 enforces one Finalized application per animal with a database constraint. PET-46 plans an optimistic version field and a test with two simultaneous finalizations.
+**Trade-off.** We accept short waits on one row, which is fine at shelter scale (NFR-02 measures it), and the discipline of one lock order. In exchange, a concurrent request behaves exactly like a sequential one. The other two are added where they help. PET-45 enforces one Finalized application per animal with a database constraint. PET-46 adds the `Animal` version column (Flyway V9) and verifies that a stale animal edit cannot overwrite a committed change. The API-level race test sends two finalizations together and verifies one 200 and one 409. Normal finalization still serializes on the animal lock, so the losing request observes the committed placement and writes only the PET-45 rejection audit.
 
 ### D2. Role rules in `SecurityConfig` for requests with a body, `@PreAuthorize` otherwise
 
