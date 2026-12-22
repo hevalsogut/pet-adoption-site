@@ -12,6 +12,8 @@ import jakarta.persistence.EntityManager;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -113,6 +115,45 @@ class StatusHistoryEndpointTests {
 			.andExpect(jsonPath("$[0].newStatus").value("SUBMITTED"));
 	}
 
+	/** CHG-3: Staff and Managers see who acted by name, next to the id. */
+	@ParameterizedTest
+	@ValueSource(strings = { "staff", "manager" })
+	void staffAndManagersSeeWhoActedByUsernameInApplicationHistory(String reader) throws Exception {
+		recordSubmissionAndReviewStart();
+
+		mockMvc.perform(get(APPLICATION_HISTORY, application.getId()).with(httpBasic(reader, reader)))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.length()").value(2))
+			.andExpect(jsonPath("$[0].actorUsername").value("staff"))
+			.andExpect(jsonPath("$[0].actorId").value(staff.getId().intValue()))
+			.andExpect(jsonPath("$[1].actorUsername").value("applicant"))
+			.andExpect(jsonPath("$[1].actorId").value(applicant.getId().intValue()));
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "staff", "manager" })
+	void staffAndManagersSeeWhoActedByUsernameInAnimalHistory(String reader) throws Exception {
+		asActor("staff", "ROLE_STAFF",
+				() -> history.changeAnimalStatus(animal, AnimalStatus.UNAVAILABLE, "Vet request"));
+
+		mockMvc.perform(get(ANIMAL_HISTORY, animal.getId()).with(httpBasic(reader, reader)))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$[0].actorUsername").value("staff"))
+			.andExpect(jsonPath("$[0].actorId").value(staff.getId().intValue()));
+	}
+
+	/** CHG-3: the usernames of shelter employees are not shown to Applicants. */
+	@Test
+	void applicantDoesNotSeeUsernamesInTheirOwnApplicationHistory() throws Exception {
+		recordSubmissionAndReviewStart();
+
+		mockMvc.perform(get(APPLICATION_HISTORY, application.getId()).with(httpBasic("applicant", "applicant")))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.length()").value(2))
+			.andExpect(jsonPath("$[0].actorId").value(staff.getId().intValue()))
+			.andExpect(jsonPath("$[*].actorUsername").doesNotHaveJsonPath());
+	}
+
 	@Test
 	void managerReadsAnimalHistoryInTimestampOrder() throws Exception {
 		asActor("staff", "ROLE_STAFF", () -> {
@@ -163,6 +204,12 @@ class StatusHistoryEndpointTests {
 	void anonymousRequestsAreRejected() throws Exception {
 		mockMvc.perform(get(APPLICATION_HISTORY, application.getId())).andExpect(status().isUnauthorized());
 		mockMvc.perform(get(ANIMAL_HISTORY, animal.getId())).andExpect(status().isUnauthorized());
+	}
+
+	private void recordSubmissionAndReviewStart() {
+		asActor("applicant", "ROLE_APPLICANT", () -> history.recordApplicationSubmitted(application));
+		asActor("staff", "ROLE_STAFF",
+				() -> history.changeApplicationStatus(application, ApplicationStatus.IN_REVIEW, "Review started"));
 	}
 
 	private void asActor(String username, String authority, Runnable operation) {
