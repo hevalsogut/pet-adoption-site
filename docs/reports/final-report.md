@@ -34,7 +34,7 @@ The [release workflow](../../.github/workflows/release.yml) verifies a tag on `m
 
 | Release evidence | Status at this snapshot |
 | --- | --- |
-| `v1.0.0-rc1` tag, tested revision, run and smoke-test evidence | Pending [PET-73](https://hevalsogut.atlassian.net/browse/PET-73) and [PET-52](https://hevalsogut.atlassian.net/browse/PET-52) |
+| `v1.0.0-rc1` tag, tested revision, run and smoke-test evidence | Pending [PET-52](https://hevalsogut.atlassian.net/browse/PET-52) |
 | NFR report, independent setup record, recovery and defect evidence | Pending [PET-51](https://hevalsogut.atlassian.net/browse/PET-51), [PET-53](https://hevalsogut.atlassian.net/browse/PET-53), [PET-52](https://hevalsogut.atlassian.net/browse/PET-52) and [PET-69](https://hevalsogut.atlassian.net/browse/PET-69) |
 | Final `v1.0.0` tag and successful deployment/publish run | Pending release readiness |
 | Final image URI/digest and published release notes | Pending the successful final release run |
