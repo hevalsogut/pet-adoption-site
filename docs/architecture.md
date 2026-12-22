@@ -72,8 +72,8 @@ All endpoints are under `/api`, take and return JSON, and need HTTP Basic creden
 | `POST /api/applications/{id}/review` | Staff, Manager | Start the review | FR-05 |
 | `POST /api/applications/{id}/approve`, `/reject` | Staff, Manager | Decide with a reason | FR-05 |
 | `POST /api/applications/{id}/finalize` | Manager | Complete the placement | FR-06 |
-| `GET /api/applications/{id}/history` | Applicant (own only), Staff, Manager | Status history of an application | FR-08 |
-| `GET /api/animals/{id}/history` | Staff, Manager | Status history of an animal | FR-08 |
+| `GET /api/applications/{id}/history` | Applicant (own only), Staff, Manager | Status history of an application. `actorUsername` for Staff and Managers only (CHG-3) | FR-08 |
+| `GET /api/animals/{id}/history` | Staff, Manager | Status history of an animal, with `actorUsername` | FR-08 |
 
 Status codes are the same across the interface: 200 or 201 on success, 400 for invalid input, 401 without credentials, 403 for a role that is not allowed, 404 for an unknown id (and for another applicant's application), and 409 for a change the state model or a business rule does not allow. A 4xx response never changes data.
 

@@ -1,5 +1,5 @@
 @startuml
-title Adoption system use cases (PET-22, CHG-1 in PET-25)
+title Adoption system use cases (PET-22, CHG-1 in PET-25, CHG-2 in PET-73)
 left to right direction
 
 actor Applicant
@@ -15,9 +15,7 @@ rectangle "Online Pet Adoption Site" {
   usecase "Maintain animal records" as Maintain
   usecase "Review and decide application" as Review
   usecase "Record home check" as HomeCheck
-  usecase "Record targeted veterinary input" as Input
   usecase "Finalize placement" as Finalize
-  usecase "Verify veterinary outcome" as VerifyInput
   usecase "Close competing applications" as Close
   note "CHG-1: approval needs a Passed home check,\nrecorded separately while In Review.\nRejection needs no home check." as HomeCheckRule
   Review .. HomeCheckRule
@@ -32,21 +30,20 @@ Applicant -- Withdraw
 Staff -- Maintain
 Staff -- Review
 Staff -- HomeCheck
-Staff -- Input
 Staff -- History
 Manager -- Maintain
 Manager -- Review
 Manager -- HomeCheck
-Manager -- VerifyInput
 Manager -- History
 Manager -- Finalize
 Finalize ..> Close : <<include>>
-Input ..> Review : <<extend>>\n[flagged case]
-VerifyInput ..> Finalize : <<extend>>\n[check requested]
 Vet .. Staff : provides clinical advice
 
 note right of Vet
   Indirect participant.
   No application account.
+  CHG-2: veterinary checks (FR-10) are
+  deferred after the MVP. Staff mention
+  the advice in the home check note.
 end note
 @enduml
