@@ -35,23 +35,25 @@ public class StatusHistoryReader {
 
 	public List<StatusHistoryEntry> applicationHistory(Long id) {
 		UserAccount user = signedInUser.account();
-		boolean visible = user.getRole() == Role.APPLICANT
+		boolean isApplicant = user.getRole() == Role.APPLICANT;
+		boolean visible = isApplicant
 				? applications.existsByIdAndApplicantId(id, user.getId())
 				: applications.existsById(id);
 		if (!visible) {
 			throw new ResponseStatusException(HttpStatus.NOT_FOUND);
 		}
 		return changes.findByApplicationIdOrderByOccurredAtDescIdDesc(id).stream()
-			.map(StatusHistoryEntry::from)
+			.map(change -> StatusHistoryEntry.from(change, !isApplicant))
 			.toList();
 	}
 
+	/** Only Staff and Managers can call this (see the controller), so the usernames are included. */
 	public List<StatusHistoryEntry> animalHistory(Long id) {
 		if (!animals.existsById(id)) {
 			throw new ResponseStatusException(HttpStatus.NOT_FOUND);
 		}
 		return changes.findByAnimalIdOrderByOccurredAtDescIdDesc(id).stream()
-			.map(StatusHistoryEntry::from)
+			.map(change -> StatusHistoryEntry.from(change, true))
 			.toList();
 	}
 
