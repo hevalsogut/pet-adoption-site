@@ -24,7 +24,7 @@ Collected on 24 December 2026 from the git history, the pull request reviews and
 - **Medium:** a documented API contract breaks, but data stays correct.
 - **Low:** no effect on users; it costs development time or gives misleading test results.
 
-**One critical defect is open: D-04.** Under the [Definition of Done](kanban-policies.md#definition-of-done) (release ready, item 5), the final release cannot be tagged until it is fixed. Its fix is PET-52 (Hasan), due 23 December and not started on 24 December.
+**One critical defect is open: D-04.** Under the [Definition of Done](kanban-policies.md#definition-of-done) (release ready, item 5), the final release cannot be tagged until it is fixed. Its fix is PET-52 (Hasan), planned to be finished by the end of 24 December, with the rest of the project.
 
 ## D-01: a test read the database before Hibernate wrote to it
 
