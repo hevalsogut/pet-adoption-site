@@ -51,3 +51,12 @@
 Run outputs: [access and smoke details](nfr-evidence/PET-51-rc1-nfr-kanit.json) and [62 raw timing samples including warm-up](nfr-evidence/PET-51-rc1-nfr02.csv). The local clean build log is retained separately.
 
 To finish NFR-03, observe a human who did not implement the workflow or rehearse the candidate. Start timing when they open the tagged README. Record the outcome of each of the six Swagger UI tasks, total time and facilitator interventions. The pass criteria are six completed tasks in at most 30 minutes with zero interventions.
+
+### NFR-03 attempt — blocked by an unseeded environment
+
+- Reported session: 25 December 2026, 22:15–22:19, 3 minutes 45 seconds, no help reported. The participant's identity and eligibility were not confirmed in the supplied report.
+- Step 1 was blocked. Applicant sign-in returned HTTP 200, but the animal list and Available filter returned HTTP 200 with an empty list. Steps 2–6 were not attempted.
+- The reported URL on port 8080 reached a different Compose project from the restarting PET-51 app. Its PostgreSQL container was stopped, and the PET-51 app log showed that the database host could not be resolved. The old PET-51 app was stopped without removing its database volume.
+- Retest preflight: the exact RC1 source (`a8c4271907708c6441f6116a9ec20186198a7699`) is running in a new loopback-only Compose project on port 18181. Health returned UP, Swagger UI returned HTTP 200, the Applicant list showed one synthetic Available animal, and the Applicant had no existing applications.
+- Readability observations from the attempt: the README is missing the two animal read rows and example decision bodies, and some Swagger operations use controller-derived tags or lack summaries.
+- Acceptance remains pending. Repeat all six tasks from the beginning in the prepared environment with an eligible participant. Record the duration, task outcomes and any interventions.
