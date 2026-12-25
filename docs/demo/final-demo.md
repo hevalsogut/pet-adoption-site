@@ -96,19 +96,21 @@ Run `docs/demo/rehearse.sh <app address>`. It repeats parts A and B with new rec
 
 On 25 December 2026 at 13:26 (Europe/Istanbul), Claude Code ran it at Hasan's request on a clean PostgreSQL 16.15 database, with the application built from `main` at `4bef212`. All 39 checks passed ([output](2026-12-25-rehearsal.txt)). Before that, ten runs in a row on a database that already had data passed as well. In those ten runs the first request won the race in step 30 six times and the second one four times, and the PostgreSQL log had no deadlock. This also shows the one-placement rule on PostgreSQL. The automated tests use H2.
 
-What this rehearsal did not cover:
+**On the release candidate.** The same day at 17:02, Claude Code repeated it with Docker Compose and the code of `v1.0.0-rc1` ([output](2026-12-25-rehearsal-rc1.txt)):
 
-- **Docker.** The application ran as a jar next to a local PostgreSQL server, because Docker was not available there. The Compose commands in [Setup](#setup) have not been run with this script yet.
-- **The release.** `v1.0.0` did not exist yet.
-- **Swagger UI, step by step.** Only the login was checked there: switching from `applicant-b` to `staff` and calling `GET /api/me`.
+- **Swagger UI:** a script clicked through all 26 steps of parts A and B, and every status code matched.
+- **`rehearse.sh`:** all 39 checks passed. Three more runs passed too, and each request won the race at least once.
+
+**Limits:** the image was built from the source of the tag, not pulled from the registry. No person has presented the script yet.
 
 ## Before the final demo
 
-- [ ] The release is out: PET-52 fixes the critical defect [D-04](../defects.md#d-04-a-failed-deployment-can-be-reported-as-deployed), and PET-54 tags `v1.0.0`.
-- [ ] `rehearse.sh` passes against the release, deployed with Docker.
-- [ ] One full run of parts A and B by hand in Swagger UI, from a clean stack, by the person who presents.
+- [x] The critical defect [D-04](../defects.md#d-04-a-failed-deployment-can-be-reported-as-deployed) is fixed and the release candidate `v1.0.0-rc1` is out (PET-52).
+- [x] The script ran end to end on the code of the release candidate, with Docker and in Swagger UI.
+- [ ] The person who presents has done parts A and B once by hand.
 - [ ] The team has agreed who presents which part.
-- [ ] Each member has walked through their own cards ([risk R10](../risks.md)).
+- [ ] Each member has signed the [defense preparation](defense-preparation.md#sign-off).
+- [ ] On the day: `rehearse.sh` passes against `v1.0.0` (PET-54), and the demo starts from a clean stack.
 
 ## Questions the demo may raise
 

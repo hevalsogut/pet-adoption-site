@@ -1,0 +1,82 @@
+PET-55 rehearsals of the final demo script on the release candidate, with Docker Compose
+25 December 2026, Europe/Istanbul. PostgreSQL 16. Clean database before each of the two runs.
+
+Image: built from the source of the tag v1.0.0-rc1, because GHCR refused the pull without a login. Setup: scripts/deploy-test.sh 1.0.0-rc1, then docs/demo/seed-second-applicant.sql.
+
+== 1. Parts A and B in Swagger UI, 17:02:45 to 17:03:17
+A script (Playwright, Chromium) did what the presenter does: Authorize, open the request, Try it out, fill in the id and the body from
+docs/demo/final-demo.md, Execute. It compared the status code that Swagger UI shows with the script. Long answers are cut off here.
+
+ok     1 staff POST /api/animals -> 201 (expected 201) {"id":1,"name":"Luna","species":"DOG","breed":"Mixed","age":3,"description":"Calm, good with children","status":"AVAILABLE","createdAt":"2026-12-25T14:02:48.170828568"}
+ok     2 staff POST /api/animals -> 201 (expected 201) {"id":2,"name":"Milo","species":"CAT","breed":"Tabby","age":2,"description":"Indoor cat","status":"AVAILABLE","createdAt":"2026-12-25T14:02:48.711449604"}
+ok     3 applicant GET /api/animals -> 200 (expected 200) [{"id":1,"name":"Luna","species":"DOG","breed":"Mixed","age":3,"description":"Calm, good with children","status":"AVAILABLE","createdAt":"2026-12-25T14:02:48.170829"},{"id":2,"name":"Milo","species":"CAT","breed":"Tabby","age":2,"
+ok     4 applicant POST /api/applications -> 201 (expected 201) {"id":1,"animalId":1,"status":"SUBMITTED","statusReason":null,"submittedAt":"2026-12-25T14:02:51.185562191"}
+ok     5 applicant-b POST /api/applications -> 201 (expected 201) {"id":2,"animalId":1,"status":"SUBMITTED","statusReason":null,"submittedAt":"2026-12-25T14:02:52.423743237"}
+ok     6 applicant POST /api/applications -> 409 (expected 409) {"type":"about:blank","title":"Application not accepted","status":409,"detail":"You already have an open application for animal 1.","instance":"/api/applications"}
+ok     7 applicant-b GET /api/applications/1 -> 404 (expected 404) {"timestamp":"2026-12-25T14:02:55.319+00:00","status":404,"error":"Not Found","path":"/api/applications/1"}
+ok     8 staff POST /api/applications/1/review -> 200 (expected 200) {"id":1,"status":"IN_REVIEW"}
+ok     9 staff POST /api/applications/1/approve -> 409 (expected 409) {"type":"about:blank","title":"Application not accepted","status":409,"detail":"A passed home check is required before approval.","instance":"/api/applications/1/approve"}
+ok     10 staff PUT /api/applications/1/home-check -> 200 (expected 200) {"id":1,"animalId":1,"status":"IN_REVIEW","statusReason":null,"submittedAt":"2026-12-25T14:02:51.185562","homeCheck":{"result":"PASSED","note":"Secure garden, landlord agrees","recordedBy":"staff","recordedAt":"2026-12-25T14:02:58
+ok     11 staff POST /api/applications/1/approve -> 200 (expected 200) {"id":1,"status":"APPROVED","statusReason":"Experienced dog owner, home check passed"}
+ok     12 staff GET /api/animals/1 -> 200 (expected 200) {"id":1,"name":"Luna","species":"DOG","breed":"Mixed","age":3,"description":"Calm, good with children","status":"ON_HOLD","statusReason":"Experienced dog owner, home check passed","createdAt":"2026-12-25T14:02:48.170829"}
+ok     13 applicant GET /api/applications/1 -> 200 (expected 200) {"id":1,"animalId":1,"status":"APPROVED","statusReason":"Experienced dog owner, home check passed","submittedAt":"2026-12-25T14:02:51.185562"}
+ok     14 staff POST /api/applications/2/review -> 200 (expected 200) {"id":2,"status":"IN_REVIEW"}
+ok     15 staff POST /api/applications/1/finalize -> 403 (expected 403) {"timestamp":"2026-12-25T14:03:03.214+00:00","status":403,"error":"Forbidden","path":"/api/applications/1/finalize"}
+ok     16 manager POST /api/applications/1/finalize -> 200 (expected 200) {"id":1,"status":"FINALIZED","animalId":1,"animalStatus":"ADOPTED"}
+ok     17 applicant-b GET /api/applications/mine -> 200 (expected 200) [{"id":2,"animalId":1,"status":"CLOSED","statusReason":"animal placed","submittedAt":"2026-12-25T14:02:52.423743"}]
+ok     18 manager POST /api/applications/2/finalize -> 409 (expected 409) {"type":"about:blank","title":"Status change not allowed","status":409,"detail":"This animal already has a finalized application.","instance":"/api/applications/2/finalize"}
+ok     19 staff GET /api/applications/2/history -> 200 (expected 200) [{"id":9,"previousStatus":"IN_REVIEW","newStatus":"CLOSED","actorId":3,"actorUsername":"manager","occurredAt":"2026-12-25T14:03:04.609053","reason":"animal placed"},{"id":6,"previousStatus":"SUBMITTED","newStatus":"IN_REVIEW","act
+ok     20 staff GET /api/animals/1/history -> 200 (expected 200) [{"id":8,"previousStatus":"ON_HOLD","newStatus":"ADOPTED","actorId":3,"actorUsername":"manager","occurredAt":"2026-12-25T14:03:04.604958","reason":"Adoption completed"},{"id":5,"previousStatus":"AVAILABLE","newStatus":"ON_HOLD","a
+ok     21 applicant-b POST /api/applications -> 201 (expected 201) {"id":3,"animalId":2,"status":"SUBMITTED","statusReason":null,"submittedAt":"2026-12-25T14:03:12.567889106"}
+ok     22 staff POST /api/applications/3/review -> 200 (expected 200) {"id":3,"status":"IN_REVIEW"}
+ok     23 staff PUT /api/applications/3/home-check -> 200 (expected 200) {"id":3,"animalId":2,"status":"IN_REVIEW","statusReason":null,"submittedAt":"2026-12-25T14:03:12.567889","homeCheck":{"result":"FAILED","note":"Balcony has no net","recordedBy":"staff","recordedAt":"2026-12-25T14:03:14.773721284"}
+ok     24 staff POST /api/applications/3/approve -> 409 (expected 409) {"type":"about:blank","title":"Application not accepted","status":409,"detail":"A passed home check is required before approval.","instance":"/api/applications/3/approve"}
+ok     25 staff POST /api/applications/3/reject -> 200 (expected 200) {"id":3,"status":"REJECTED","statusReason":"The balcony is not safe for a cat"}
+ok     26 staff GET /api/animals/2 -> 200 (expected 200) {"id":2,"name":"Milo","species":"CAT","breed":"Tabby","age":2,"description":"Indoor cat","status":"AVAILABLE","createdAt":"2026-12-25T14:02:48.71145"}
+all passed
+
+== 2. All parts with docs/demo/rehearse.sh (the version saved with this file), started at 17:04:21
+A. Luna: two applicants, one placement
+ok  1    staff       POST /api/animals                     201
+ok  2    staff       POST /api/animals                     201
+ok  3    applicant   GET  /api/animals                     200
+ok  4    applicant   POST /api/applications                201
+ok  5    applicant-b POST /api/applications                201
+ok  6    applicant   POST /api/applications                409
+ok  7    applicant-b GET  /api/applications/1              404
+ok  8    staff       POST /api/applications/1/review       200
+ok  9    staff       POST /api/applications/1/approve      409
+ok  10   staff       PUT  /api/applications/1/home-check   200
+ok  11   staff       POST /api/applications/1/approve      200
+ok  12   staff       GET  /api/animals/1                   200
+ok  13   applicant   GET  /api/applications/1              200
+ok  14   staff       POST /api/applications/2/review       200
+ok  15   staff       POST /api/applications/1/finalize     403
+ok  16   manager     POST /api/applications/1/finalize     200
+ok  17   applicant-b GET  /api/applications/mine           200
+ok  18   manager     POST /api/applications/2/finalize     409
+ok  19   staff       GET  /api/applications/2/history      200
+ok  20   staff       GET  /api/animals/1/history           200
+B. Milo: failed home check, then rejection
+ok  21   applicant-b POST /api/applications                201
+ok  22   staff       POST /api/applications/3/review       200
+ok  23   staff       PUT  /api/applications/3/home-check   200
+ok  24   staff       POST /api/applications/3/approve      409
+ok  25   staff       POST /api/applications/3/reject       200
+ok  26   staff       GET  /api/animals/2                   200
+C. Bella: two finalizations at the same time
+ok  27   staff       POST /api/animals                     201
+ok  28a  applicant   POST /api/applications                201
+ok  28b  applicant-b POST /api/applications                201
+ok  29a  staff       POST /api/applications/4/review       200
+ok  29b  staff       PUT  /api/applications/4/home-check   200
+ok  29c  staff       POST /api/applications/4/approve      200
+ok  29d  staff       POST /api/applications/5/review       200
+ok  29e  staff       PUT  /api/applications/5/home-check   200
+ok  29f  staff       POST /api/applications/5/approve      200
+ok  30   manager     POST both finalize requests at once     200 409
+ok  31   staff       GET  /api/applications/4              200
+ok  31   staff       GET  /api/applications/5              200
+ok  31   staff       GET  /api/animals/3                   200
+All 39 requests or checks passed on http://localhost:8180
+exit 0
