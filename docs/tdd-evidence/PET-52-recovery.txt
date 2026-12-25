@@ -1,0 +1,108 @@
+PET-52 recovery rehearsal: failed deployment, rollback, backup and restore, with the commands
+25 December 2026, 15:23 to 15:25, Europe/Istanbul. Docker 29.9.3, PostgreSQL 16, on a Linux machine, from an empty database.
+
+Scripts: main at a8c4271, the commit of the tag v1.0.0-rc1.
+Images: built on this machine from the source of the tags, because GHCR refused the pull without a login.
+0.0.0-broken is an image that exits at once, made for step 5.
+"data fingerprint" is a SHA-256 (first 16 characters) of pg_dump --data-only without comments and settings, so
+two equal fingerprints mean the same rows in every table. SMOKE_TIMEOUT was 40 seconds, and 10 in step 5.
+Left out here: Docker's container status lines. The shell quotes of the curl command are not shown.
+
+== 15:23:34 1. Released version 0.1.0 with data
+$ scripts/deploy-test.sh 0.1.0
+Deploying ghcr.io/hevalsogut/pet-adoption-site:0.1.0 to the test environment (project pet-adoption-test, port 8180)
+Smoke test: waiting up to 40s for http://localhost:8180/actuator/health
+Smoke test passed: http://localhost:8180/actuator/health returned {"status":"UP"}
+Version 0.1.0 is deployed to the test environment.
+$ curl -s -u staff:staff -H Content-Type: application/json -d {"name":"Luna","species":"DOG"} http://localhost:8180/api/animals
+{"id":1,"name":"Luna","species":"DOG","status":"AVAILABLE","createdAt":"2026-12-25T12:23:56.712909897"}
+
+schema version 6, animals 1, applications 0
+data fingerprint 02352d9918b1af29
+
+== 15:23:57 2. Backup before the new release
+$ scripts/backup-db.sh backups/before-1.0.0-rc1.dump
+Backup saved to backups/before-1.0.0-rc1.dump (14742 bytes).
+
+== 15:23:57 3. Deploy the release candidate and use it
+$ scripts/deploy-test.sh 1.0.0-rc1
+Deploying ghcr.io/hevalsogut/pet-adoption-site:1.0.0-rc1 to the test environment (project pet-adoption-test, port 8180)
+Smoke test: waiting up to 40s for http://localhost:8180/actuator/health
+Smoke test passed: http://localhost:8180/actuator/health returned {"status":"UP"}
+Version 1.0.0-rc1 is deployed to the test environment.
+$ docker compose -p pet-adoption-test --env-file deploy/test.env exec -T db psql -U petadoption -d petadoption < docs/demo/seed-second-applicant.sql
+INSERT 0 1
+$ docs/demo/rehearse.sh http://localhost:8180 | tail -1
+All 39 requests or checks passed on http://localhost:8180
+schema version 9, animals 4, applications 5
+data fingerprint 5ff2cc17d40a3c98
+
+== 15:24:15 4. Backup of the candidate's data
+$ scripts/backup-db.sh backups/1.0.0-rc1.dump
+Backup saved to backups/1.0.0-rc1.dump (20996 bytes).
+
+== 15:24:15 5. Failed deployment: 0.0.0-broken exits at start
+$ scripts/deploy-test.sh 0.0.0-broken
+Deploying ghcr.io/hevalsogut/pet-adoption-site:0.0.0-broken to the test environment (project pet-adoption-test, port 8180)
+Smoke test: waiting up to 10s for http://localhost:8180/actuator/health
+Smoke test FAILED: http://localhost:8180/actuator/health did not report UP within 10s.
+Last response: no response
+Deployment of 0.0.0-broken failed. Last app log lines:
+app-1  | broken on purpose
+app-1  | broken on purpose
+app-1  | broken on purpose
+app-1  | broken on purpose
+app-1  | broken on purpose
+app-1  | broken on purpose
+app-1  | broken on purpose
+Rolling back to the previous version 1.0.0-rc1.
+Deploying ghcr.io/hevalsogut/pet-adoption-site:1.0.0-rc1 to the test environment (project pet-adoption-test, port 8180)
+Smoke test: waiting up to 10s for http://localhost:8180/actuator/health
+Smoke test passed: http://localhost:8180/actuator/health returned {"status":"UP"}
+Rolled back: version 1.0.0-rc1 is running again.
+[exit 1]
+schema version 9, animals 4, applications 5
+data fingerprint 5ff2cc17d40a3c98
+
+== 15:24:38 6. Roll back to the released version 0.1.0; the database is not touched
+$ scripts/deploy-test.sh 0.1.0
+Deploying ghcr.io/hevalsogut/pet-adoption-site:0.1.0 to the test environment (project pet-adoption-test, port 8180)
+Smoke test: waiting up to 40s for http://localhost:8180/actuator/health
+Smoke test passed: http://localhost:8180/actuator/health returned {"status":"UP"}
+Version 0.1.0 is deployed to the test environment.
+$ scripts/smoke-test.sh http://localhost:8180
+Smoke test: waiting up to 120s for http://localhost:8180/actuator/health
+Smoke test passed: http://localhost:8180/actuator/health returned {"status":"UP"}
+schema version 9, animals 4, applications 5
+data fingerprint 5ff2cc17d40a3c98
+
+== 15:24:48 7. Data loss: the applications are deleted by mistake
+$ psql: TRUNCATE adoption_application CASCADE
+NOTICE:  truncate cascades to table "status_change"
+NOTICE:  truncate cascades to table "finalization_rejection"
+schema version 9, animals 4, applications 0
+data fingerprint 081a9b0d45706c93
+
+== 15:24:49 8. Restore the candidate's backup, deploy the candidate
+$ scripts/restore-db.sh backups/1.0.0-rc1.dump
+Database restored from backups/1.0.0-rc1.dump. The app is stopped: deploy the matching version with scripts/deploy-test.sh <version>.
+schema version 9, animals 4, applications 5
+data fingerprint 5ff2cc17d40a3c98
+$ scripts/deploy-test.sh 1.0.0-rc1
+Deploying ghcr.io/hevalsogut/pet-adoption-site:1.0.0-rc1 to the test environment (project pet-adoption-test, port 8180)
+Smoke test: waiting up to 40s for http://localhost:8180/actuator/health
+Smoke test passed: http://localhost:8180/actuator/health returned {"status":"UP"}
+Version 1.0.0-rc1 is deployed to the test environment.
+schema version 9, animals 4, applications 5
+data fingerprint 5ff2cc17d40a3c98
+
+== 15:25:00 9. Back to 0.1.0 and its schema: restore the first backup, deploy 0.1.0
+$ scripts/restore-db.sh backups/before-1.0.0-rc1.dump
+Database restored from backups/before-1.0.0-rc1.dump. The app is stopped: deploy the matching version with scripts/deploy-test.sh <version>.
+$ scripts/deploy-test.sh 0.1.0
+Deploying ghcr.io/hevalsogut/pet-adoption-site:0.1.0 to the test environment (project pet-adoption-test, port 8180)
+Smoke test: waiting up to 40s for http://localhost:8180/actuator/health
+Smoke test passed: http://localhost:8180/actuator/health returned {"status":"UP"}
+Version 0.1.0 is deployed to the test environment.
+schema version 6, animals 1, applications 0
+data fingerprint 02352d9918b1af29
