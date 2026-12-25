@@ -34,3 +34,20 @@
 | NFR-02 · Response time | Seed 100 animals and 100 applications. Warm up, then record 30 sequential requests per operation. Expect 30 HTTP 200s for browsing and 30 HTTP 201s for distinct eligible submissions. Sort successes per operation and use sample 29 for p95. Record environment, revision, sample counts, errors and the provisional threshold of 1,000 ms. | Pending deployment |
 | NFR-03 · Swagger UI usability | Observe a human reviewer who did not implement the workflow and has not rehearsed the build. From the README, the reviewer finds an available animal, submits, starts staff review, records a Passed home check, approves, and finalizes as Manager. Record each outcome, time and assistance. Pass when all six tasks are complete within 30 minutes without intervention. | Pending deployment and participant run |
 | NFR-04 · Repeatable build | Run the clean JDK 21 wrapper build on the release revision, record the test totals, and confirm the matching CI result and artifacts. | Pending release revision |
+
+## Release candidate results — 25 December 2026
+
+- Candidate: `v1.0.0-rc1`, `a8c4271907708c6441f6116a9ec20186198a7699`. [Release deployment and smoke test](https://github.com/hevalsogut/pet-adoption-site/actions/runs/51783587141) passed.
+- Local runtime: Windows 11, Intel Core i7-12700H, Docker 29.8.2 Linux VM (2 logical CPUs, 4,108,054,528 bytes of memory), Compose v5.5.1, PostgreSQL 16.16. The app image was rebuilt from the exact tagged source in an isolated loopback-only Compose project. The app heap limit was 512 MB.
+- Measurements: 16:28 Europe/Istanbul. The database contained 100 synthetic animals and 100 synthetic applications before warm-up. The two Applicant accounts were synthetic. The additional account was created only in the local test database.
+
+| Requirement | Result | Evidence |
+| --- | --- | --- |
+| NFR-01 · Access control | **Passed** | 10/10 checks. For each Applicant, own detail/status, history and own-list requests returned 200 and the expected records. All four cross-account detail/history requests returned 404 without protected response fields. Each list excluded the other account's records. |
+| NFR-02 · Response time | **Passed against the provisional 1,000 ms target** | Sequential browse: 30/30 HTTP 200, p95 **83.68 ms**. Sequential submit: 30/30 HTTP 201, p95 **91.88 ms**. No unexpected responses. One warm-up for each operation was excluded. The submit warm-up used a separate eligible animal ID. The p95 is sample 29 of 30 successful timings, measured locally over HTTP including response reads. |
+| NFR-03 · Swagger UI usability | **Technical smoke passed. Human acceptance pending.** | The Swagger UI page and OpenAPI document returned 200. All six workflow operations were present in the specification. A separate API smoke run verified Submitted → In Review → Passed home check → Approved and On Hold → Finalized and Adopted. This run provides no participant time or intervention evidence. |
+| NFR-04 · Repeatable build | **Passed** | Clean checkout, Microsoft OpenJDK 21.0.9, `mvnw.cmd -B -ntp clean verify`: 309 tests, zero failures, zero errors, zero skips. The [same-revision CI run](https://github.com/hevalsogut/pet-adoption-site/actions/runs/51781352164) passed with JDK 21 and uploaded the test and coverage reports. |
+
+Local run outputs: `PET-51-rc1-nfr-kanit.json` (access and smoke details), `PET-51-rc1-nfr02.csv` (62 raw samples including warm-up), and `PET-51-rc1-build.log` (clean build).
+
+To finish NFR-03, observe a human who did not implement the workflow or rehearse the candidate. Start timing when they open the tagged README. Record the outcome of each of the six Swagger UI tasks, total time and facilitator interventions. The pass criteria are six completed tasks in at most 30 minutes with zero interventions.
