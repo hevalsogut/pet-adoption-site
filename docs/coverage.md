@@ -8,7 +8,7 @@ Course guide, section 7: "Report line or branch coverage for the core business l
 - CI run: [51831977935](https://github.com/hevalsogut/pet-adoption-site/actions/runs/51831977935). `./mvnw -B verify` on JDK 21 ran 309 tests with 0 failures, 0 errors and 0 skipped.
 - Report: the `jacoco-coverage` artifact of that run (JaCoCo 0.8.16, `jacoco.csv`). The numbers below were added up from it per package.
 
-Later commits before `v1.0.0` change only documents. If the release changes code, the same steps are repeated on the release revision.
+`v1.0.0` was tagged on 25 December at `5d1c10f`. Between `f0c9c35` and `5d1c10f` nothing changed in `src/`, `pom.xml`, the `Dockerfile` or `compose.yaml` (checked with `git diff --stat`), so these numbers also hold for the release.
 
 ## Scope
 
