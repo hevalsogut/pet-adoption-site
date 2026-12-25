@@ -49,6 +49,19 @@ tar -czf evidence-archive/evidence-<time>.tar.gz -C evidence-archive evidence-<t
 
 Before sharing, also open `SUMMARY.txt` and check that the counts and the revision are what you expect.
 
-## Test run
+## Archive for v1.0.0
 
-The GitHub part was run on 25 December 2026 from `main` at `f0c9c35`: 66 pull requests, 102 reviews, 169 CI runs and the tags `v0.1.0` and `v1.0.0-rc1`. The Jira part has not been run yet, because it needs the API token of a team member.
+Created on 26 December 2026 at 00:06 Istanbul time (`evidence-2026-12-25T210600Z`), after the `v1.0.0` release, with the full script (GitHub and Jira). It is attached to the release:
+
+- **Archive:** [evidence-2026-12-25T210600Z.tar.gz](https://github.com/hevalsogut/pet-adoption-site/releases/download/v1.0.0/evidence-2026-12-25T210600Z.tar.gz) (163,503 bytes)
+- **SHA-256:** `e0a6343275fda07162804cc308af819cd39216ebfa248aaeb4a3a6a938a9bbe6`
+- **Contents:** 67 pull requests, 106 reviews, 181 CI runs, tags `v0.1.0`, `v1.0.0-rc1` and `v1.0.0`, and the commit history of `main` at `5d1c10f` (the `v1.0.0` revision). From Jira: 75 cards (PET-4 to PET-78), 613 changelog entries and 74 comments. Every card's changelog and comment count equals Jira's total (`jira/completeness.tsv`).
+- **Privacy check:** passed. No email addresses or credential patterns were found, and no `emailAddress` field is left in the Jira export.
+
+How the result was checked:
+
+- **A card with long history, compared with Jira directly:** PET-31 has 16 changelog entries in the archive, and Jira's changelog API also reports 16, with the same timestamps. PET-62 has 4 comments, and Jira also reports 4.
+- **Against the flow-report dataset:** all 303 status changes of PET-13 to PET-77 used for the [final flow report](metrics/reports/2026-12-22.md) are in the archive. The archive also has later moves from 25 December, and the moves made when cards were created.
+- **Fail-closed check:** tested with planted data. An email address was replaced, while a `ghp_…` token and `password=hunter2` stopped the script with exit code 1. `DB_PASSWORD=petadoption` passed.
+
+The archive was made before PET-78 itself was merged, so PET-78's last moves are not in it. If the team wants a final snapshot, run the script again after the last card is Done and attach the new archive next to this one.
