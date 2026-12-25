@@ -45,7 +45,7 @@
 | --- | --- | --- |
 | NFR-01 · Access control | **Passed** | 10/10 checks. For each Applicant, own detail/status, history and own-list requests returned 200 and the expected records. All four cross-account detail/history requests returned 404 without protected response fields. Each list excluded the other account's records. |
 | NFR-02 · Response time | **Passed against the provisional 1,000 ms target** | Sequential browse: 30/30 HTTP 200, p95 **83.68 ms**. Sequential submit: 30/30 HTTP 201, p95 **91.88 ms**. No unexpected responses. One warm-up for each operation was excluded. The submit warm-up used a separate eligible animal ID. The p95 is sample 29 of 30 successful timings, measured locally over HTTP including response reads. |
-| NFR-03 · Swagger UI usability | **Technical smoke passed. Human acceptance pending.** | The Swagger UI page and OpenAPI document returned 200. All six workflow operations were present in the specification. A separate API smoke run verified Submitted → In Review → Passed home check → Approved and On Hold → Finalized and Adopted. This run provides no participant time or intervention evidence. |
+| NFR-03 · Swagger UI usability | **Passed.** One eligible participant, 6/6 tasks in 3 min 49 s with no interventions. [Participant result](#nfr-03-participant-result). | The Swagger UI page and OpenAPI document returned 200. All six workflow operations were present in the specification. A separate API smoke run verified Submitted → In Review → Passed home check → Approved and On Hold → Finalized and Adopted. This run provides no participant time or intervention evidence. |
 | NFR-04 · Repeatable build | **Passed** | Clean checkout, Microsoft OpenJDK 21.0.9, `mvnw.cmd -B -ntp clean verify`: 309 tests, zero failures, zero errors, zero skips. The [same-revision CI run](https://github.com/hevalsogut/pet-adoption-site/actions/runs/51781352164) passed with JDK 21 and uploaded the test and coverage reports. |
 
 Run outputs: [access and smoke details](nfr-evidence/PET-51-rc1-nfr-kanit.json) and [62 raw timing samples including warm-up](nfr-evidence/PET-51-rc1-nfr02.csv). The local clean build log is retained separately.
@@ -59,4 +59,21 @@ To finish NFR-03, observe a human who did not implement the workflow or rehearse
 - The reported URL on port 8080 reached a different Compose project from the restarting PET-51 app. Its PostgreSQL container was stopped, and the PET-51 app log showed that the database host could not be resolved. The old PET-51 app was stopped without removing its database volume.
 - Retest preflight: the exact RC1 source (`a8c4271907708c6441f6116a9ec20186198a7699`) is running in a new loopback-only Compose project on port 18181. Health returned UP, Swagger UI returned HTTP 200, the Applicant list showed one synthetic Available animal, and the Applicant had no existing applications.
 - Readability observations from the attempt: the README is missing the two animal read rows and example decision bodies, and some Swagger operations use controller-derived tags or lack summaries.
-- Acceptance remains pending. Repeat all six tasks from the beginning in the prepared environment with an eligible participant. Record the duration, task outcomes and any interventions.
+- This attempt did not establish acceptance. The eligible-participant retest is recorded below.
+
+### NFR-03 participant result
+
+- Participant: Ahmet Sözlü, usability tester (one participant). The team confirmed that he did not implement or rehearse the workflow and started timing when he opened the README.
+- Candidate: `v1.0.0-rc1` (`a8c4271907708c6441f6116a9ec20186198a7699`), isolated seeded Compose environment, Swagger UI on port 18181.
+- 25 December 2026, 22:23:20–22:27:09 (UTC+03:00). Total: **3 min 49 s**. Facilitator interventions: **0**.
+
+| Task | Reported outcome |
+| --- | --- |
+| 1. Applicant sign-in and Available animal | Pass. Identity returned HTTP 200 with APPLICANT. Available search returned Atlas, ID 1. |
+| 2. Submit and verify Submitted | Pass. Submission returned HTTP 201 and SUBMITTED. The applicant's list showed the same status. |
+| 3. Staff sign-in and start review | Pass. Identity showed STAFF. Review returned HTTP 200 and IN_REVIEW. |
+| 4. Record a Passed home check | Pass. The request returned HTTP 200 with result PASSED and recordedBy staff. |
+| 5. Approve and verify On Hold | Pass. Approval returned APPROVED and the animal read returned ON_HOLD. |
+| 6. Manager finalization and Adopted | Pass. Identity showed MANAGER. Finalization returned FINALIZED and ADOPTED. Follow-up reads confirmed ADOPTED and the application reason Adoption completed. |
+
+**Result: passed.** All six tasks completed within 30 minutes with no intervention. Role switching did not cause an authentication cache issue. The initial blocked attempt is retained above. The participant reported non-blocking documentation and Swagger improvements: add animal-read routes and decision body examples to the README, use clearer Swagger tags and summaries, and document more error response schemas.
