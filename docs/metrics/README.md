@@ -38,10 +38,10 @@ Write down the count for each column. If a column was over its limit at any time
 Number of cards that entered Done in the week.
 
 ```
-project = PET AND status CHANGED TO "Done" DURING ("YYYY-MM-DD", "YYYY-MM-DD")
+project = PET AND issuetype != Epic AND status CHANGED TO "Done" DURING ("YYYY-MM-DD", "YYYY-MM-DD")
 ```
 
-Use the Monday and Sunday of the week. The result count is the throughput.
+Use the Monday and Sunday of the week. The result count is the throughput. Epics are not work items: they group cards and were closed on 25 December when all their cards were Done (PET-78), so they are left out.
 
 ### Cycle time
 
