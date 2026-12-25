@@ -166,6 +166,6 @@ flowchart LR
 2. The pull request title starts with the key, its description links the card, and the card moves to In Review.
 3. GitHub Actions runs `./mvnw -B verify`. Maven runs the JUnit tests and JaCoCo, and the reports are uploaded.
 4. After an approval on the last commit and a green check, the author merges. CI runs again on `main`, and only when that run is green does the card move to Done (Definition of Done, item 4).
-5. To release, a member tags a commit of `main`. The release workflow verifies it again, builds the image, deploys it to the Compose test environment and runs the smoke test. Only then does it push the image to GHCR. A failed smoke test rolls back to the previous version and publishes nothing.
+5. To release, a member tags a commit of `main`. The release workflow verifies it again, builds the image, deploys it to the Compose test environment and runs the smoke test. Only then does it push the image to GHCR. A version that does not start or fails the smoke test is rolled back to the previous one, and nothing is published.
 
-Known limits: GitHub branch protection is not available on the free private repository, so the merge rules are enforced by review (see the [Definition of Done](kanban-policies.md#definition-of-done)). The release workflow accepts only `vX.Y.Z` tags so far; PET-52 extends it for the release candidate and fixes a known rollback defect in `deploy-test.sh`.
+Known limits: GitHub branch protection is not available on the free private repository, so the merge rules are enforced by review (see the [Definition of Done](kanban-policies.md#definition-of-done)).
