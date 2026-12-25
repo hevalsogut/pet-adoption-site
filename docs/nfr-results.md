@@ -48,6 +48,6 @@
 | NFR-03 · Swagger UI usability | **Technical smoke passed. Human acceptance pending.** | The Swagger UI page and OpenAPI document returned 200. All six workflow operations were present in the specification. A separate API smoke run verified Submitted → In Review → Passed home check → Approved and On Hold → Finalized and Adopted. This run provides no participant time or intervention evidence. |
 | NFR-04 · Repeatable build | **Passed** | Clean checkout, Microsoft OpenJDK 21.0.9, `mvnw.cmd -B -ntp clean verify`: 309 tests, zero failures, zero errors, zero skips. The [same-revision CI run](https://github.com/hevalsogut/pet-adoption-site/actions/runs/51781352164) passed with JDK 21 and uploaded the test and coverage reports. |
 
-Local run outputs: `PET-51-rc1-nfr-kanit.json` (access and smoke details), `PET-51-rc1-nfr02.csv` (62 raw samples including warm-up), and `PET-51-rc1-build.log` (clean build).
+Run outputs: [access and smoke details](nfr-evidence/PET-51-rc1-nfr-kanit.json) and [62 raw timing samples including warm-up](nfr-evidence/PET-51-rc1-nfr02.csv). The local clean build log is retained separately.
 
 To finish NFR-03, observe a human who did not implement the workflow or rehearse the candidate. Start timing when they open the tagged README. Record the outcome of each of the six Swagger UI tasks, total time and facilitator interventions. The pass criteria are six completed tasks in at most 30 minutes with zero interventions.

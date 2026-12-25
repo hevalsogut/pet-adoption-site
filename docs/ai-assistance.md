@@ -95,6 +95,8 @@ Ordered by date. "Corrections" lists substantial changes to AI output that a tes
 | 18–20 Dec | Reviews of [#42](https://github.com/hevalsogut/pet-adoption-site/pull/42#pullrequestreview-6418090267), [#44](https://github.com/hevalsogut/pet-adoption-site/pull/44#pullrequestreview-6426384636) and [#46](https://github.com/hevalsogut/pet-adoption-site/pull/46#pullrequestreview-6429490851) | Checking pull requests against `main`, the CI runs and their artifacts | Review comments | #42: three differences from the code and the DoD (the `/mine` row, main CI before Done, the 409 claim in D1). #44: the run history, the failed test report and the skipped coverage upload. #46: closure rules, history and lock order, with the CI reports of all 295 tests. | #42: the three differences were fixed by Hasan in `52e1f91` before the merge |
 | 22 Dec | PET-54 | Draft the final report and course evidence index | [Final report](reports/final-report.md) and [evidence index](reports/evidence-index.md) | Compared report claims with main, Jira and GitHub Actions, checked local evidence links and anchors, and verified release tag status | Pending release and course evidence marked as pending. |
 
+| 25 Dec | PET-51 | Release-candidate NFR verification | Candidate test plan and harness, measured results and evidence in [nfr-results.md](nfr-results.md) | Pinned the checkout and CI to the same commit, checked fixture counts and raw HTTP results, and separated Swagger smoke evidence from the pending human usability run | None recorded |
+
 ### Not yet confirmed
 
 These pull requests have no AI note and no trailer, so the log cannot tell whether AI was used. Their authors confirm "no AI use" or add a row in the review of this pull request:
