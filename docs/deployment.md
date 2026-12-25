@@ -1,6 +1,6 @@
 # Release, test deployment and rollback
 
-PET-18, PET-52. This guide explains how a version of the app is released, deployed to the test environment, checked and rolled back, and how its database is backed up and restored.
+PET-18, PET-52. This guide explains how a version of the app is released, deployed to the test environment, checked and rolled back. Backup and restore of the database, and what to do when something goes wrong, are in the [recovery guide](recovery.md).
 
 ## Overview
 
@@ -128,52 +128,7 @@ Published images are never deleted or overwritten, so every released version sta
 
 Rolling back changes the app, not the database. Flyway migrations from the newer version stay applied, and the older app starts anyway: Flyway ignores migrations it does not know.
 
-This is safe only if migrations are backward compatible. So add columns and tables, but do not rename or drop anything that the previous release still uses. Remove old columns in a later release. If a migration cannot be made compatible, write that in the release's pull request. Rolling back past it then needs a [database backup](#5-backup-and-restore).
-
-## 5. Backup and restore
-
-Take a backup before you deploy a new version. The test environment must be running:
-
-```
-scripts/backup-db.sh                       # backups/<date>-<time>.dump
-scripts/backup-db.sh before-1.0.0.dump     # or a name of your choice
-```
-
-The script never overwrites a file, and it checks that the backup is readable. `backups/` is ignored by Git.
-
-To go back to an earlier version **and its data**:
-
-```
-scripts/restore-db.sh before-1.0.0.dump
-scripts/deploy-test.sh 0.1.0
-```
-
-- **Everything saved after the backup is lost.** Take a new backup first if you may need that data.
-- The restore stops the app and leaves it stopped. Deploy the version that the backup belongs to. A newer version also works: Flyway then applies the missing migrations.
-- The backup goes into a new database first, and the current one is replaced only if that worked. A broken file changes nothing.
-
-Which way back to use:
-
-| Situation | What to do |
-| --- | --- |
-| The new version is wrong, its migrations are backward compatible | Deploy the previous version. No data is lost. |
-| The previous version cannot work with the new schema, or data was damaged | Restore the backup, then deploy the previous version. |
-
-## 6. Rehearsal of 25 December 2026
-
-Run with Docker Compose, from `0.1.0` (schema 6) to `1.0.0-rc1` (schema 9) and back. Output: [PET-52-rehearsal.txt](tdd-evidence/PET-52-rehearsal.txt).
-
-| Step | Result |
-| --- | --- |
-| Deploy `0.1.0`, take a backup, deploy `1.0.0-rc1` | Both passed the smoke test. Flyway applied V7 to V9. The [demo script](demo/final-demo.md) passed 39 of 39 checks. |
-| Deploy a version whose image does not exist | The old script reported it as deployed (D-04). The fixed script exited with 1 and kept `1.0.0-rc1`. |
-| Deploy a version that exits at start | Automatic rollback to `1.0.0-rc1`, exit code 1. |
-| Roll back by hand to `0.1.0`, database left at schema 9 | The old version started. Listing, creating and updating an animal worked, and no data was lost. |
-| Restore a damaged backup file | Refused. The data did not change, and the app kept running. |
-| Restore the first backup, deploy `0.1.0` | Schema 6 and the data from before the candidate. |
-| Restore the candidate's backup, deploy `1.0.0-rc1` | The restored data was the same as in the backup file, and the demo script passed again. |
-
-**Limits:** the images were built on the machine of the rehearsal, because the tag `v1.0.0-rc1` did not exist yet. The rollback to `0.1.0` was checked for the animal list, creation and update only.
+This is safe only if migrations are backward compatible. So add columns and tables, but do not rename or drop anything that the previous release still uses. Remove old columns in a later release. If a migration cannot be made compatible, write that in the release's pull request. Rolling back past it then needs a [database backup](recovery.md#2-back-up-the-database).
 
 ## Files
 
@@ -181,7 +136,7 @@ Run with Docker Compose, from `0.1.0` (schema 6) to `1.0.0-rc1` (schema 9) and b
 | --- | --- |
 | `.github/workflows/release.yml` | Release pipeline: tag check, tests, image, test deployment, smoke test, publish |
 | `scripts/deploy-test.sh` | Deploys a version to the test environment, smoke tests it and rolls back on failure |
-| `scripts/backup-db.sh`, `scripts/restore-db.sh` | Save the test database to a file and bring it back |
+| `scripts/backup-db.sh`, `scripts/restore-db.sh` | Save the test database to a file and bring it back ([recovery guide](recovery.md)) |
 | `scripts/release-version.sh` | Checks a release tag and gives its version |
 | `scripts/tests/` | Tests of the deployment and tag scripts; they need no Docker, and CI runs them |
 | `scripts/smoke-test.sh` | Waits for `/actuator/health` to report `UP` |

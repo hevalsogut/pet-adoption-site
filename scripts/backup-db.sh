@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # PET-52: saves the test environment's database to a file. Take a backup before you deploy a new version:
-# a rollback changes the app, not the database (docs/deployment.md).
+# a rollback changes the app, not the database (docs/recovery.md).
 #
 # Usage: scripts/backup-db.sh [file]      default: backups/<date>-<time>.dump
 # Restore it with scripts/restore-db.sh.
