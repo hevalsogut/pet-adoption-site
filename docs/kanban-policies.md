@@ -16,6 +16,8 @@ A work item is one user story or technical task that one member can finish in on
 | In Review | Pull request open and pipeline passed (once CI exists) | Another member (not the author) has approved; review comments resolved |
 | Done | The card meets the [Definition of Done](#definition-of-done) (code complete) | Final |
 
+**In Review is for open pull requests only** (PET-62, 25 December). When a card's pull request is merged and work remains on the card, for example the release tag, the card goes back to In Progress until its next pull request is opened.
+
 Nobody pushes directly to `main`. See the working rules in the [README](../README.md#working-rules). They are enforced by review, not by GitHub.
 
 ## Definition of Done
@@ -96,6 +98,7 @@ Every breach is noted on the card and discussed in the weekly improvement meetin
 - Finish or unblock work on the right side of the board before pulling new work.
 - Review requests come before new work.
 - Pull the top card from Ready. Nobody pushes work onto another member.
+- A card that other cards depend on is pulled first. If it has not started on its planned day, the waiting cards are flagged with the card they wait on, and the team swarms on it that day (PET-62, 25 December).
 
 ## Blocked
 
