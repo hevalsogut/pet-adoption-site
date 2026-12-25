@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # PET-18: deploys one version of the app image to the test environment with Docker Compose,
-# then runs the smoke test. If the smoke test fails and another version was running before,
-# that version is deployed again (automatic rollback) and the script still exits with an error.
+# then runs the smoke test. If Compose cannot start the version or the smoke test fails, and another
+# version was running before, that version is deployed again (automatic rollback). The script still
+# exits with an error then.
 #
 # Usage: scripts/deploy-test.sh <version>      for example: scripts/deploy-test.sh 1.0.0
 # Rollback by hand: run it again with the previous version. See docs/deployment.md.
@@ -36,7 +37,12 @@ previous="${previous##*:}"
 deploy() {
 	echo "Deploying ${APP_IMAGE}:$1 to the test environment (project ${PROJECT}, port ${APP_PORT})"
 	# --no-build: the test environment runs the released image, never a local build.
-	compose "$1" up -d --no-build
+	# Checked here on purpose: deploy runs as an "if" condition, where Bash ignores "set -e". Without this
+	# check, the old version could pass the smoke test for a version that never started (D-04, PET-52).
+	if ! compose "$1" up -d --no-build; then
+		echo "Docker Compose could not start version $1." >&2
+		return 1
+	fi
 	scripts/smoke-test.sh "http://localhost:${APP_PORT}" "$SMOKE_TIMEOUT"
 }
 
