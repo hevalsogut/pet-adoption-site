@@ -24,16 +24,16 @@
 | NFR-01 · Access control | `OwnApplicationsEndpointTests` verifies that the owner can read the application with its status and reason, another authenticated Applicant gets 404 on direct lookup, and the own list excludes other applicants' records. `StatusHistoryEndpointTests` verifies owner access to history and 404 for another Applicant. The fixtures use synthetic accounts, animals and applications, including the account created in the test setup. | 12 application-read tests and 7 history tests passed. The two-way matrix and response-field checks in the deployed release candidate are pending. |
 | NFR-04 · Repeatable build | `mvnw.cmd -B -ntp clean verify` in the fresh worktree. The [CI workflow](../.github/workflows/ci.yml) targets PRs and pushes to `main`, checks out the code, selects JDK 21, runs `./mvnw -B verify`, and publishes test reports. [Main CI on the source revision](https://github.com/hevalsogut/pet-adoption-site/actions/runs/50391696249) completed successfully and has both the test and coverage artifacts. | Build passed. 265 tests ran with zero failures, errors or skips. Repeat at the release candidate revision. |
 
-## Release candidate checks
+## Release candidate verification plan
 
-`v1.0.0-rc1` is waiting for the PET-52 release and test-environment deployment. These checks remain pending on that build.
+This plan was used for the completed candidate checks. The results are reported below.
 
-| Requirement | Planned verification | Status |
-| --- | --- | --- |
-| NFR-01 · Access control | Seed two synthetic applicants with at least one application each. Record both owners' application, status and history results, both cross-account 404 responses per direct route with no protected fields, and both lists with zero records from the other account. | Pending deployment |
-| NFR-02 · Response time | Seed 100 animals and 100 applications. Warm up, then record 30 sequential requests per operation. Expect 30 HTTP 200s for browsing and 30 HTTP 201s for distinct eligible submissions. Sort successes per operation and use sample 29 for p95. Record environment, revision, sample counts, errors and the provisional threshold of 1,000 ms. | Pending deployment |
-| NFR-03 · Swagger UI usability | Observe a human reviewer who did not implement the workflow and has not rehearsed the build. From the README, the reviewer finds an available animal, submits, starts staff review, records a Passed home check, approves, and finalizes as Manager. Record each outcome, time and assistance. Pass when all six tasks are complete within 30 minutes without intervention. | Pending deployment and participant run |
-| NFR-04 · Repeatable build | Run the clean JDK 21 wrapper build on the release revision, record the test totals, and confirm the matching CI result and artifacts. | Pending release revision |
+| Requirement | Planned verification |
+| --- | --- |
+| NFR-01 · Access control | Seed two synthetic applicants with at least one application each. Record both owners' application, status and history results, both cross-account 404 responses per direct route with no protected fields, and both lists with zero records from the other account. |
+| NFR-02 · Response time | Seed 100 animals and 100 applications. Warm up, then record 30 sequential requests per operation. Expect 30 HTTP 200s for browsing and 30 HTTP 201s for distinct eligible submissions. Sort successes per operation and use sample 29 for p95. Record environment, revision, sample counts, errors and the provisional threshold of 1,000 ms. |
+| NFR-03 · Swagger UI usability | Observe a human reviewer who did not implement the workflow and has not rehearsed the build. From the README, the reviewer finds an available animal, submits, starts staff review, records a Passed home check, approves, and finalizes as Manager. Record each outcome, time and assistance. Pass when all six tasks are complete within 30 minutes without intervention. |
+| NFR-04 · Repeatable build | Run the clean JDK 21 wrapper build on the release revision, record the test totals, and confirm the matching CI result and artifacts. |
 
 ## Release candidate results — 25 December 2026
 
@@ -50,11 +50,9 @@
 
 Run outputs: [access and smoke details](nfr-evidence/PET-51-rc1-nfr-kanit.json) and [62 raw timing samples including warm-up](nfr-evidence/PET-51-rc1-nfr02.csv). The local clean build log is retained separately.
 
-To finish NFR-03, observe a human who did not implement the workflow or rehearse the candidate. Start timing when they open the tagged README. Record the outcome of each of the six Swagger UI tasks, total time and facilitator interventions. The pass criteria are six completed tasks in at most 30 minutes with zero interventions.
-
 ### NFR-03 attempt — blocked by an unseeded environment
 
-- Reported session: 25 December 2026, 22:15–22:19, 3 minutes 45 seconds, no help reported. The participant's identity and eligibility were not confirmed in the supplied report.
+- Reported session: 25 December 2026, 22:15–22:19, 3 minutes 45 seconds, no help reported. The team confirmed that a different person made this blocked attempt. Ahmet Sözlü participated only in the successful run below.
 - Step 1 was blocked. Applicant sign-in returned HTTP 200, but the animal list and Available filter returned HTTP 200 with an empty list. Steps 2–6 were not attempted.
 - The reported URL on port 8080 reached a different Compose project from the restarting PET-51 app. Its PostgreSQL container was stopped, and the PET-51 app log showed that the database host could not be resolved. The old PET-51 app was stopped without removing its database volume.
 - Retest preflight: the exact RC1 source (`a8c4271907708c6441f6116a9ec20186198a7699`) is running in a new loopback-only Compose project on port 18181. Health returned UP, Swagger UI returned HTTP 200, the Applicant list showed one synthetic Available animal, and the Applicant had no existing applications.
