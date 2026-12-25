@@ -6,7 +6,8 @@ Images: built on this machine from the source of the tags, because GHCR refused 
 0.0.0-broken is an image that exits at once, made for step 5.
 "data fingerprint" is a SHA-256 (first 16 characters) of pg_dump --data-only without comments and settings, so
 two equal fingerprints mean the same rows in every table. SMOKE_TIMEOUT was 40 seconds, and 10 in step 5.
-Left out here: Docker's container status lines. The shell quotes of the curl command are not shown.
+Left out here: Docker's container status lines, and the folder in front of backups/ (the scripts print the full path).
+The shell quotes of the curl command are not shown.
 
 == 15:23:34 1. Released version 0.1.0 with data
 $ scripts/deploy-test.sh 0.1.0
