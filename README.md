@@ -120,6 +120,7 @@ Invalid input returns `400` with a problem response (RFC 9457). Its `errors` fie
 - [Week 3 integrated progress report](docs/reports/2026-12-18-week-3-progress.md) (18 December 2026)
 - Weekly flow reports: [docs/metrics/reports/](docs/metrics/reports/)
 - [Risk register](docs/risks.md)
+- [Final demo script](docs/demo/final-demo.md) (PET-55)
 
 ## How we work
 
