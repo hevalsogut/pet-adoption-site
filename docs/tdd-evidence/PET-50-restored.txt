@@ -1,0 +1,20 @@
+PET-50 runs with the correct code
+Revision: main at acd6246 plus the new test CompetingApplicationsAcceptanceTests (git diff of src/main empty). 24 December 2026, Europe/Istanbul. Lines not about the result are left out.
+Command: ./mvnw -B -ntp test -Dtest=CompetingApplicationsAcceptanceTests (Linux, OpenJDK 21.0.13, H2 in PostgreSQL mode)
+
+After both faults were reverted, three runs in a row, so the race test is not passing by chance:
+
+Run 1, finished 10:42:33
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 13.82 s -- in CompetingApplicationsAcceptanceTests
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+
+Run 2, finished 10:42:51
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 13.61 s -- in CompetingApplicationsAcceptanceTests
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+
+Run 3, finished 10:43:09
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 13.97 s -- in CompetingApplicationsAcceptanceTests
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS

@@ -1,0 +1,83 @@
+PET-50 fault-injection runs: the Luna acceptance test (SC-03) against two faults in finalization
+Revision: main at acd6246 plus the new test CompetingApplicationsAcceptanceTests and one fault at a time. 24 December 2026, Europe/Istanbul. Lines not about the result are left out.
+Command: ./mvnw -B -ntp test -Dtest=CompetingApplicationsAcceptanceTests (Linux, OpenJDK 21.0.13, H2 in PostgreSQL mode)
+
+PET-50 adds an acceptance test for behaviour that PET-43 to PET-46 already built, so there is no red run before an implementation. These runs show instead that the test fails when the behaviour it accepts is broken. Each fault was reverted with git checkout before the next one.
+
+Fault 1: finalization no longer closes the other open applications (FR-06).
+
+diff --git a/src/main/java/com/petadoption/application/ApplicationFinalizationService.java b/src/main/java/com/petadoption/application/ApplicationFinalizationService.java
+index 7179063..0f4ec98 100644
+--- a/src/main/java/com/petadoption/application/ApplicationFinalizationService.java
++++ b/src/main/java/com/petadoption/application/ApplicationFinalizationService.java
+@@ -65,11 +65,6 @@ public class ApplicationFinalizationService {
+ 
+ 		history.changeApplicationStatus(application, ApplicationStatus.FINALIZED, FINALIZED_REASON);
+ 		history.changeAnimalStatus(animal, AnimalStatus.ADOPTED, FINALIZED_REASON);
+-		for (AdoptionApplication other : forAnimal) {
+-			if (other != application && other.getStatus().isOpen()) {
+-				history.changeApplicationStatus(other, ApplicationStatus.CLOSED, CLOSED_REASON);
+-			}
+-		}
+ 		return application;
+ 	}
+ 
+
+Run finished 10:41:35
+[ERROR] CompetingApplicationsAcceptanceTests.sc03ManagerFinalizesAAndBIsClosedWithAnimalPlaced <<< FAILURE!
+Expecting actual:
+  [{"id"=1L, "status"="FINALIZED", "status_reason"="Adoption completed"},
+    {"id"=2L, "status"="APPROVED", "status_reason"="Home visit passed, fenced garden"}]
+to contain exactly in any order:
+  [{"id"=1L, "status"="FINALIZED", "status_reason"="Adoption completed"},
+    {"id"=2L, "status"="CLOSED", "status_reason"="animal placed"}]
+elements not found:
+  [{"id"=2L, "status"="CLOSED", "status_reason"="animal placed"}]
+and elements not expected:
+  [{"id"=2L, "status"="APPROVED", "status_reason"="Home visit passed, fenced garden"}]
+	at CompetingApplicationsAcceptanceTests.assertFinalState(CompetingApplicationsAcceptanceTests.java:246)
+[ERROR] CompetingApplicationsAcceptanceTests.sc03TwoManagersFinalizeAtTheSameTimeAndExactlyOneSucceeds <<< FAILURE!
+Expecting actual:
+  [{"id"=3L, "status"="FINALIZED", "status_reason"="Adoption completed"},
+    {"id"=4L, "status"="APPROVED", "status_reason"="Home visit passed, fenced garden"}]
+to contain exactly in any order:
+  [{"id"=3L, "status"="FINALIZED", "status_reason"="Adoption completed"},
+    {"id"=4L, "status"="CLOSED", "status_reason"="animal placed"}]
+elements not found:
+  [{"id"=4L, "status"="CLOSED", "status_reason"="animal placed"}]
+and elements not expected:
+  [{"id"=4L, "status"="APPROVED", "status_reason"="Home visit passed, fenced garden"}]
+[ERROR] Tests run: 2, Failures: 2, Errors: 0, Skipped: 0
+[ERROR] BUILD FAILURE
+
+Fault 2: finalization no longer refuses a second placement before changing statuses (FR-07, PET-45). Without the check, a later attempt still gets 409 from the state model, but without the separate audit event and with a different message.
+
+diff --git a/src/main/java/com/petadoption/application/ApplicationFinalizationService.java b/src/main/java/com/petadoption/application/ApplicationFinalizationService.java
+index 7179063..6df9b50 100644
+--- a/src/main/java/com/petadoption/application/ApplicationFinalizationService.java
++++ b/src/main/java/com/petadoption/application/ApplicationFinalizationService.java
+@@ -61,8 +61,6 @@ public class ApplicationFinalizationService {
+ 			.findFirst()
+ 			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+ 
+-		rejectIfAlreadyPlaced(application, forAnimal);
+-
+ 		history.changeApplicationStatus(application, ApplicationStatus.FINALIZED, FINALIZED_REASON);
+ 		history.changeAnimalStatus(animal, AnimalStatus.ADOPTED, FINALIZED_REASON);
+ 		for (AdoptionApplication other : forAnimal) {
+
+Run finished 10:42:08
+[ERROR] CompetingApplicationsAcceptanceTests.sc03ManagerFinalizesAAndBIsClosedWithAnimalPlaced <<< FAILURE!
+Expected size: 1 but was: 0 in:
+[]
+	at CompetingApplicationsAcceptanceTests.sc03ManagerFinalizesAAndBIsClosedWithAnimalPlaced(CompetingApplicationsAcceptanceTests.java:152)
+[ERROR] CompetingApplicationsAcceptanceTests.sc03TwoManagersFinalizeAtTheSameTimeAndExactlyOneSucceeds <<< FAILURE!
+Expecting actual:
+  "{"type":"about:blank","title":"Status change not allowed","status":409,"detail":"An application cannot change from CLOSED to FINALIZED.","instance":"/api/applications/3/finalize"}"
+to contain:
+  "This animal already has a finalized application." 
+	at CompetingApplicationsAcceptanceTests.sc03TwoManagersFinalizeAtTheSameTimeAndExactlyOneSucceeds(CompetingApplicationsAcceptanceTests.java:185)
+[ERROR] Tests run: 2, Failures: 2, Errors: 0, Skipped: 0
+[ERROR] BUILD FAILURE
+
+Line 152 is the audit check after finalizing B a second time: no finalization_rejection row was written. Line 185 is the losing request's 409 body in the race.
