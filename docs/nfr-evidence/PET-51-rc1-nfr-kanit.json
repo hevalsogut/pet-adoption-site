@@ -1,0 +1,101 @@
+{
+  "revision": "a8c4271907708c6441f6116a9ec20186198a7699",
+  "date": "2026-12-25T16:28:05.623221+03:00",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "base": "http://127.0.0.1:18180",
+  "access": [
+    {
+      "check": "A own detail",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "A own history",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "A cross-account detail",
+      "status": 404,
+      "passed": true
+    },
+    {
+      "check": "A cross-account history",
+      "status": 404,
+      "passed": true
+    },
+    {
+      "check": "A own list",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "B own detail",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "B own history",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "B cross-account detail",
+      "status": 404,
+      "passed": true
+    },
+    {
+      "check": "B cross-account history",
+      "status": 404,
+      "passed": true
+    },
+    {
+      "check": "B own list",
+      "status": 200,
+      "passed": true
+    }
+  ],
+  "latency": {
+    "browse": {
+      "successes": 30,
+      "errors": 0,
+      "p95_ms": 83.68420007172972,
+      "warmup_status": 200,
+      "passed": true
+    },
+    "submit": {
+      "successes": 30,
+      "errors": 0,
+      "p95_ms": 91.87750006094575,
+      "warmup_status": 201,
+      "passed": true
+    }
+  },
+  "swagger_smoke": {
+    "ui_http_status": 200,
+    "ui_page": true,
+    "openapi_routes": {
+      "/api/animals": true,
+      "/api/applications": true,
+      "/api/applications/{id}/review": true,
+      "/api/applications/{id}/home-check": true,
+      "/api/applications/{id}/approve": true,
+      "/api/applications/{id}/finalize": true
+    },
+    "workflow_states": [
+      "SUBMITTED",
+      "IN_REVIEW",
+      "IN_REVIEW",
+      "APPROVED",
+      "ON_HOLD",
+      "FINALIZED",
+      "ADOPTED"
+    ],
+    "passed": true,
+    "formal_human_run": "pending"
+  },
+  "fixture": {
+    "animals": 100,
+    "applications": 100
+  }
+}
