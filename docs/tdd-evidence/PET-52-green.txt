@@ -1,0 +1,22 @@
+PET-52 green run: a failed Compose start is a failed deployment and rolls back (D-04)
+Script: scripts/deploy-test.sh with the check of the compose up result. 25 December 2026, finished 14:36:13, Europe/Istanbul.
+Command: scripts/tests/deploy-test.test.sh
+
+ok      healthy version: exits with 0
+ok      healthy version: reports the deployment
+ok      healthy version: runs the new version
+ok      Compose cannot start the version, the old one still answers (D-04): exits with 1
+ok      Compose cannot start the version, the old one still answers (D-04): does not report a deployment
+ok      Compose cannot start the version, the old one still answers (D-04): says that Compose failed
+ok      Compose cannot start the version, the old one still answers (D-04): rolls back, and smoke tests only the version it rolled back to
+ok      Compose cannot start the version, the old one still answers (D-04): reports the rollback
+ok      version starts but is unhealthy: exits with 1
+ok      version starts but is unhealthy: does not report a deployment
+ok      version starts but is unhealthy: reports the rollback
+ok      version starts but is unhealthy: runs the old version
+ok      the rollback cannot start either: exits with 1
+ok      the rollback cannot start either: reports the failed rollback
+ok      the rollback cannot start either: does not report a rollback
+ok      first deployment fails: exits with 1
+ok      first deployment fails: has nothing to roll back to
+All checks passed

@@ -1,0 +1,57 @@
+PET-52 red run: deploy-test.sh reports a failed Compose start as a deployment (D-04)
+Script: scripts/deploy-test.sh as on main at 541d233. 25 December 2026, finished 14:36:03, Europe/Istanbul.
+Command: scripts/tests/deploy-test.test.sh (Linux, Bash 5.2.21)
+
+ok      healthy version: exits with 0
+ok      healthy version: reports the deployment
+ok      healthy version: runs the new version
+FAILED  Compose cannot start the version, the old one still answers (D-04): exits with 1
+          | Deploying ghcr.io/hevalsogut/pet-adoption-site:2.0.0 to the test environment (project pet-adoption-test, port 8180)
+          | Error response from daemon: cannot start 2.0.0
+          | Smoke test: waiting up to 0s for http://localhost:8180/actuator/health
+          | Smoke test passed: http://localhost:8180/actuator/health returned {"status":"UP"}
+          | Version 2.0.0 is deployed to the test environment.
+FAILED  Compose cannot start the version, the old one still answers (D-04): does not report a deployment
+          | Deploying ghcr.io/hevalsogut/pet-adoption-site:2.0.0 to the test environment (project pet-adoption-test, port 8180)
+          | Error response from daemon: cannot start 2.0.0
+          | Smoke test: waiting up to 0s for http://localhost:8180/actuator/health
+          | Smoke test passed: http://localhost:8180/actuator/health returned {"status":"UP"}
+          | Version 2.0.0 is deployed to the test environment.
+FAILED  Compose cannot start the version, the old one still answers (D-04): says that Compose failed
+          | Deploying ghcr.io/hevalsogut/pet-adoption-site:2.0.0 to the test environment (project pet-adoption-test, port 8180)
+          | Error response from daemon: cannot start 2.0.0
+          | Smoke test: waiting up to 0s for http://localhost:8180/actuator/health
+          | Smoke test passed: http://localhost:8180/actuator/health returned {"status":"UP"}
+          | Version 2.0.0 is deployed to the test environment.
+FAILED  Compose cannot start the version, the old one still answers (D-04): rolls back, and smoke tests only the version it rolled back to
+          | Deploying ghcr.io/hevalsogut/pet-adoption-site:2.0.0 to the test environment (project pet-adoption-test, port 8180)
+          | Error response from daemon: cannot start 2.0.0
+          | Smoke test: waiting up to 0s for http://localhost:8180/actuator/health
+          | Smoke test passed: http://localhost:8180/actuator/health returned {"status":"UP"}
+          | Version 2.0.0 is deployed to the test environment.
+FAILED  Compose cannot start the version, the old one still answers (D-04): reports the rollback
+          | Deploying ghcr.io/hevalsogut/pet-adoption-site:2.0.0 to the test environment (project pet-adoption-test, port 8180)
+          | Error response from daemon: cannot start 2.0.0
+          | Smoke test: waiting up to 0s for http://localhost:8180/actuator/health
+          | Smoke test passed: http://localhost:8180/actuator/health returned {"status":"UP"}
+          | Version 2.0.0 is deployed to the test environment.
+ok      version starts but is unhealthy: exits with 1
+ok      version starts but is unhealthy: does not report a deployment
+ok      version starts but is unhealthy: reports the rollback
+ok      version starts but is unhealthy: runs the old version
+FAILED  the rollback cannot start either: exits with 1
+          | Deploying ghcr.io/hevalsogut/pet-adoption-site:2.0.0 to the test environment (project pet-adoption-test, port 8180)
+          | Error response from daemon: cannot start 2.0.0
+          | Smoke test: waiting up to 0s for http://localhost:8180/actuator/health
+          | Smoke test passed: http://localhost:8180/actuator/health returned {"status":"UP"}
+          | Version 2.0.0 is deployed to the test environment.
+FAILED  the rollback cannot start either: reports the failed rollback
+          | Deploying ghcr.io/hevalsogut/pet-adoption-site:2.0.0 to the test environment (project pet-adoption-test, port 8180)
+          | Error response from daemon: cannot start 2.0.0
+          | Smoke test: waiting up to 0s for http://localhost:8180/actuator/health
+          | Smoke test passed: http://localhost:8180/actuator/health returned {"status":"UP"}
+          | Version 2.0.0 is deployed to the test environment.
+ok      the rollback cannot start either: does not report a rollback
+ok      first deployment fails: exits with 1
+ok      first deployment fails: has nothing to roll back to
+7 check(s) failed

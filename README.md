@@ -45,7 +45,7 @@ The image can also be built without Compose: `docker build -t pet-adoption .`. T
 
 ### Releases and the test environment
 
-A tag `v<major>.<minor>.<patch>` on `main` starts `.github/workflows/release.yml`. The workflow builds the versioned image, deploys it to the test environment with Docker Compose, smoke tests `/actuator/health`, and then publishes the image to GitHub Container Registry. To deploy a version by hand, run `scripts/deploy-test.sh <version>`. Release, deployment and rollback steps are in [docs/deployment.md](docs/deployment.md).
+A tag `v<major>.<minor>.<patch>` on `main` starts `.github/workflows/release.yml`. The workflow builds the versioned image, deploys it to the test environment with Docker Compose, smoke tests `/actuator/health`, and then publishes the image to GitHub Container Registry. To deploy a version by hand, run `scripts/deploy-test.sh <version>`. A release candidate uses `v<major>.<minor>.<patch>-rc<number>`. Release, deployment, rollback, backup and restore steps are in [docs/deployment.md](docs/deployment.md).
 
 ## Run for development
 

@@ -13,7 +13,7 @@ Collected on 24 December 2026 from the git history, the pull request reviews and
 | [D-01](#d-01-a-test-read-the-database-before-hibernate-wrote-to-it) | Real (test code) | PET-40 | 17 Dec, while making PET-40 green | Integration | Low | Fixed | A test change: every later JDBC read in a transactional test flushes first |
 | [D-02](#d-02-home-check-conflicts-returned-409-with-an-empty-body) | Real (product) | PET-72 | 19 Dec, code review of #43 | Integration | Medium | Fixed | A test change: the 409 tests now check the problem `detail` |
 | [D-03](#d-03-two-v2-migrations) | Real (product) | PET-31 | 9 Dec, after #10 merged | Configuration | High | Fixed before `main` | A policy change: merge on the day of approval (PET-64) |
-| [D-04](#d-04-a-failed-deployment-can-be-reported-as-deployed) | Real (pipeline script) | PET-52 | 18 Dec, retrospective review of #23 | Logic | **Critical** | **Open** | A policy change: the pre-merge review check in Definition of Done item 7 |
+| [D-04](#d-04-a-failed-deployment-can-be-reported-as-deployed) | Real (pipeline script) | PET-52 | 18 Dec, retrospective review of #23 | Logic | **Critical** | Fixed | A policy change: the pre-merge review check in Definition of Done item 7 |
 | [X-01](#x-01-review-start-without-the-row-lock) | Controlled exercise | PET-67 | 22 Dec | Concurrency | (High if real) | Caught by the concurrency test | Confirms that only the concurrency test guards the lock |
 | [X-02](#x-02-wrong-health-assertion-in-ci) | Controlled exercise | PET-76 | 19 Dec | Configuration | (Low if real) | Caught by CI | Confirms the pipeline stops a failing test |
 
@@ -24,7 +24,7 @@ Collected on 24 December 2026 from the git history, the pull request reviews and
 - **Medium:** a documented API contract breaks, but data stays correct.
 - **Low:** no effect on users; it costs development time or gives misleading test results.
 
-**One critical defect is open: D-04.** Under the [Definition of Done](kanban-policies.md#definition-of-done) (release ready, item 5), the final release cannot be tagged until it is fixed. Its fix is PET-52 (Hasan), planned to be finished by the end of 24 December, with the rest of the project.
+**No critical defect is open.** D-04 was the last one. PET-52 fixed it on 25 December, before the release candidate was tagged.
 
 ## D-01: a test read the database before Hibernate wrote to it
 
@@ -76,14 +76,14 @@ Collected on 24 December 2026 from the git history, the pull request reviews and
 | | |
 | --- | --- |
 | Symptom | If `docker compose up` fails during a test deployment, `scripts/deploy-test.sh` still runs the smoke test. If the old version is still answering on the health endpoint, the script prints "Version ... is deployed to the test environment.", exits 0 and skips the rollback. |
-| Discovery | Veli's retrospective review of [#23](https://github.com/hevalsogut/pet-adoption-site/pull/23) on 18 December ([review](https://github.com/hevalsogut/pet-adoption-site/pull/23#pullrequestreview-6417399817)). #23 had been merged without a review. The defect was found by reading the code; it has not been seen in a real run. |
+| Discovery | Veli's retrospective review of [#23](https://github.com/hevalsogut/pet-adoption-site/pull/23) on 18 December ([review](https://github.com/hevalsogut/pet-adoption-site/pull/23#pullrequestreview-6417399817)). #23 had been merged without a review. The defect was found by reading the code; it had not been seen in a real run. |
 | Affected behavior | The test deployment and its rollback ([deployment.md](deployment.md)), and the release pipeline that runs it. |
 | Requirement | NFR-04 and the release-ready rules in the [Definition of Done](kanban-policies.md#definition-of-done) |
 | Root cause | The script uses `set -euo pipefail`, but calls `deploy` as the condition of an `if`. Bash ignores `set -e` inside a function called from an `if`, so a failed `compose up` does not stop `deploy`: its result is only the result of the smoke test that follows. Checked again on `main` at `acd6246` on 24 December: the script is unchanged since `f87dabe` (14 December). The shell rule was confirmed the same day with `bash -c 'set -euo pipefail; d(){ false; echo "after failed step"; true; }; if d; then echo "reported OK"; fi'`, which prints both lines. |
 | Class | Logic (error handling in the deployment script) |
 | Severity | Critical: it can break a deployment and hide it (Definition of Done item 6). |
-| Corrective action | **Open.** PET-52 (Hasan) adds an explicit check of the `compose up` result before the smoke test, plus a regression test for a failed Compose start, as recorded in the [review exceptions](kanban-policies.md#exceptions). PET-52's acceptance criteria did not name the fix, so it was added to the card as a comment on 24 December. |
-| Regression evidence | None yet. PET-52's regression test will be the evidence. |
+| Corrective action | PET-52 (Hasan), 25 December: `deploy` checks the `compose up` result itself, says that Compose could not start the version, and returns before the smoke test, so the rollback runs. PET-52's acceptance criteria did not name the fix, so it was added to the card as a comment on 24 December. |
+| Regression evidence | [`scripts/tests/deploy-test.test.sh`](../scripts/tests/deploy-test.test.sh), run by CI: [red](tdd-evidence/PET-52-red.txt) with the old script, [green](tdd-evidence/PET-52-green.txt) with the fix. Also reproduced with real containers: for an image that does not exist, the old script printed "Version 9.9.9 is deployed" and exited 0; the fixed one exited 1 and kept the running version ([rehearsal](tdd-evidence/PET-52-rehearsal.txt), steps 5a and 5b). |
 | Lesson and change | **Lesson:** a merge without a review let a critical defect onto `main`, and it stayed there unseen for four days. **Change:** PET-65 ([#39](https://github.com/hevalsogut/pet-adoption-site/pull/39)) checked every merged pull request, recorded #23 among the [review exceptions](kanban-policies.md#exceptions) and added the [Definition of Done](kanban-policies.md#definition-of-done). Its item 7 makes the person who merges check the approval and CI on the pull request page first. That check was written after #31, a second merge without an approval. No pull request has been merged without an approval since (see the [PET-64 result](metrics/second-improvement-merge-on-approval-day.md#3-measurement)). |
 
 ## X-01: review start without the row lock
