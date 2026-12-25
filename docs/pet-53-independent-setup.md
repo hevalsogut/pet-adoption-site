@@ -12,6 +12,6 @@
 | Compose services | PostgreSQL healthy on host port 5433. The app was running on port 8080. |
 | Database migrations | Flyway validated and applied all nine migrations on an empty schema, ending at V9. |
 | Health endpoint | `curl.exe -i http://localhost:8080/actuator/health` returned HTTP 200 and `{"status":"UP"}`. |
-| Setup problems | The tester reported no blocked README steps or installation errors. The initial V6 observation was resolved by the checkout SHA and V9 log from the rerun. |
+| Setup problems | The tester reported no blocked README steps or installation errors. The initial report mentioned V6, but the cause could not be verified from the available evidence. The repeat run used the confirmed RC1 checkout (`a8c4271`) and a fresh database volume. Flyway applied all nine migrations and reached V9. |
 
 **Result: passed.** The source revision, successful startup and health response are confirmed by terminal output. This run covers independent setup in PET-53.
