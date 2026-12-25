@@ -1,0 +1,66 @@
+@startuml
+title Finalize competing applications for one animal (PET-74, FS-02)
+hide footbox
+autonumber
+
+actor "Manager A" as A
+actor "Manager B" as B
+participant ApplicationFinalizationController as API
+participant "ApplicationFinalizationService\nRequest A" as Winner
+participant "ApplicationFinalizationService\nRequest B" as Loser
+participant AnimalRepository as Animals
+participant AdoptionApplicationRepository as Apps
+participant StatusHistoryService as History
+
+note over A, Apps
+  Both managers are authorized. A and B are Approved for the same On Hold animal.
+  Either request may win. This example shows A acquiring the animal lock first.
+end note
+
+par Request A starts
+  A -> API: POST /api/applications/A/finalize
+  API -> Winner: finalizeApplication(A)
+  Winner -> Apps: findAnimalIdById(A)
+  Apps --> Winner: animal id (scalar read)
+  Winner -> Animals: findByIdForUpdate(animalId)
+  Animals --> Winner: animal row locked
+else Request B starts concurrently
+  B -> API: POST /api/applications/B/finalize
+  API -> Loser: finalizeApplication(B)
+  Loser -> Apps: findAnimalIdById(B)
+  Apps --> Loser: same animal id (scalar read)
+  Loser -> Animals: findByIdForUpdate(animalId)
+  note over Loser, Animals: Request B waits for A's transaction to release the lock.
+end
+
+group A holds the animal lock
+  Winner -> Apps: findByAnimalIdForUpdate(animalId)
+  Apps --> Winner: all applications locked in id order
+  Winner -> History: changeApplicationStatus(A, Finalized, Adoption completed)
+  Winner -> History: changeAnimalStatus(animal, Adopted, Adoption completed)
+  loop Each other open application, including B
+    Winner -> History: changeApplicationStatus(other, Closed, animal placed)
+  end
+  note over Winner, History: The state changes and their history commit together.
+  Winner --> API: A Finalized and animal Adopted (commit, release locks)
+  API --> A: 200 OK
+end
+
+group B resumes after A commits
+  Animals --> Loser: animal lock acquired, animal Adopted
+  Loser -> Apps: findByAnimalIdForUpdate(animalId)
+  Apps --> Loser: A Finalized, B Closed
+  Loser -> History: recordRejectedFinalization(B, reason)
+  note over Loser, History
+    Commit only the separate rejection audit.
+    The request does not alter applications, animal, or status history.
+  end note
+  Loser --> API: FinalizationAlreadyCompletedException
+  API --> B: 409 Problem Details: animal already has a finalized application
+end
+
+note over API, Winner
+  An invalid application or animal transition also returns 409.
+  The attempted state changes and their history roll back together.
+end note
+@enduml

@@ -1,5 +1,5 @@
 @startuml
-title Adoption domain class model (PET-22, CHG-1 in PET-25)
+title Adoption domain class model (PET-22, CHG-1 in PET-25, CHG-3 in PET-73)
 hide empty methods
 skinparam classAttributeIconSize 0
 
@@ -19,12 +19,13 @@ class Application {
   submittedAt
   homeCheckResult : HomeCheckResult [0..1]
   homeCheckNote [0..1]
-  homeCheckBy : UserAccount [0..1]
-  homeCheckAt [0..1]
+  homeCheckRecordedBy : UserAccount [0..1]
+  homeCheckRecordedAt [0..1]
 }
 
 class UserAccount {
   id
+  username
   role : Role
 }
 

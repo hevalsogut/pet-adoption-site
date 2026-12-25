@@ -50,10 +50,10 @@ After the final tag is pushed, the release is published only when the release ru
 
 ### Deployment policy
 
-- Only a version tag `vX.Y.Z` on a commit of `main` is released. The release workflow builds and tests it, deploys it to the test environment and runs the smoke test. The image is published only after the smoke test passes.
-- A failed deployment rolls back to the previous version. A known defect can skip this rollback when Compose fails to start; PET-52 fixes it (see the review of #23 below). A tag is never moved or reused; a broken release is fixed on `main` and released as the next patch version.
+- Only a version tag `vX.Y.Z`, or `vX.Y.Z-rcN` for a release candidate, on a commit of `main` is released. The release workflow builds and tests it, deploys it to the test environment and runs the smoke test. The image is published only after the smoke test passes.
+- A failed deployment rolls back to the previous version. This includes a version that Compose cannot start (D-04, fixed in PET-52; see the review of #23 below). A tag is never moved or reused; a broken release is fixed on `main` and released as the next patch version.
 - The test environment holds synthetic data only. There is no production environment in this course project.
-- The release candidate is tagged `v1.0.0-rc1` (PET-52). The release workflow accepts only `vX.Y.Z` tags today, so PET-52 extends it to candidate tags first. The final release `v1.0.0` (PET-54) must be release ready.
+- The release candidate is tagged `v1.0.0-rc1` (PET-52). The final release `v1.0.0` (PET-54) must be release ready.
 
 ### Agreement and changes
 
@@ -64,6 +64,7 @@ Every later change to the Definition of Done is made through a pull request and 
 | Date | Card | Change | Reason |
 | --- | --- | --- | --- |
 | Merge of [#39](https://github.com/hevalsogut/pet-adoption-site/pull/39) | PET-65 | First version | Required by the course guide. The Done column rule alone did not cover review, documentation and defects, and two pull requests had been merged without an approval. Revised in review: critical defects block Done, and release readiness is checked on the release candidate before the final tag. |
+| 25 December 2026 | PET-52 | Deployment policy: candidate tags `vX.Y.Z-rcN` are accepted, and the note about the open rollback defect is removed | The release workflow and `deploy-test.sh` were changed |
 
 ### Exceptions
 
@@ -75,7 +76,11 @@ A pull request that did not meet the review rule is recorded here, with its foll
 | [#31](https://github.com/hevalsogut/pet-adoption-site/pull/31) (PET-25, CHG-1) | Merged by its author on 17 December, four minutes after Veli requested changes, with no approval. | The requested changes were made in [#33](https://github.com/hevalsogut/pet-adoption-site/pull/33), which Veli approved before it was merged. The pre-merge check in item 7 was added because of this case. |
 | [#10](https://github.com/hevalsogut/pet-adoption-site/pull/10) (PET-39, security) | Heval approved on 5 December. A later commit the same morning moved the users into the `app_user` table (V2 migration). The pull request was merged on 9 December without a new approval of that commit. | The merge came before the rule that a commit after an approval needs a new approval, which was agreed on 17 December ([flow report for the week of 7 December](metrics/reports/2026-12-07.md)). Veli reviewed commit `34a3681` on 18 December in the PET-65 review ([#39](https://github.com/hevalsogut/pet-adoption-site/pull/39)). The account lookup, the stored BCrypt hashes and the role mapping match the documented synthetic test setup, and CI passed for that commit. No follow-up is needed. |
 
-**Retrospective review of #23** (Veli, 18 December). The tag and branch checks, the release rehearsal, the Compose deployment, the smoke test, the rollback and the deployment notes were checked, and the historical CI and rehearsal runs had passed. One defect was found in `scripts/deploy-test.sh`, which is still on `main`. The script calls `deploy` as an `if` condition, and Bash ignores `set -e` there. So if `docker compose up` fails, the script still runs the smoke test. If the old version is still answering on the health endpoint, the script reports the new version as deployed and skips the rollback. This breaks a deployment, so it is a critical defect under item 6. Follow-up: PET-52 adds an explicit failure check before the smoke test, plus a regression test for a failed Compose start. The rollback rehearsal needs both.
+**Retrospective review of #23** (Veli, 18 December). The tag and branch checks, the release rehearsal, the Compose deployment, the smoke test, the rollback and the deployment notes were checked, and the historical CI and rehearsal runs had passed. One defect was found in `scripts/deploy-test.sh`, which was still on `main` then. The script calls `deploy` as an `if` condition, and Bash ignores `set -e` there. So if `docker compose up` fails, the script still runs the smoke test. If the old version is still answering on the health endpoint, the script reports the new version as deployed and skips the rollback. This breaks a deployment, so it is a critical defect under item 6. Follow-up, done on 25 December: PET-52 adds an explicit failure check before the smoke test, plus a regression test for a failed Compose start. The rollback rehearsal needs both.
+
+## AI assistance
+
+PET-77. Every pull request says whether generative AI was used: the tool, the purpose, and how its output was checked. If it was used, the author adds a row to the [AI assistance log](ai-assistance.md) in the same pull request, and the reviewer checks both. The member who submits AI-assisted work must be able to explain it without the tool. This applies from the merge of the pull request that adds the log.
 
 ## WIP limits
 

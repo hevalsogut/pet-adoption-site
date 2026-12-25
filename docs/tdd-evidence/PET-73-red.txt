@@ -1,0 +1,14 @@
+PET-73 red run (CHG-3: actor username in the status history)
+Test commit: 05004b2 (committed 14:39:59, 22 December 2026, Europe/Istanbul); run finished 14:40:26, before any implementation existed.
+Command: ./mvnw -B -ntp test -Dtest=StatusHistoryEndpointTests (Windows, OpenJDK 21.0.11)
+
+Failures:
+StatusHistoryEndpointTests.staffAndManagersSeeWhoActedByUsernameInAnimalHistory:141 No value at JSON path "$[0].actorUsername"
+StatusHistoryEndpointTests.staffAndManagersSeeWhoActedByUsernameInAnimalHistory:141 No value at JSON path "$[0].actorUsername"
+StatusHistoryEndpointTests.staffAndManagersSeeWhoActedByUsernameInApplicationHistory:127 No value at JSON path "$[0].actorUsername"
+StatusHistoryEndpointTests.staffAndManagersSeeWhoActedByUsernameInApplicationHistory:127 No value at JSON path "$[0].actorUsername"
+
+Tests run: 12, Failures: 4, Errors: 0, Skipped: 0
+
+Each test ran twice, as Staff and as Manager. The requests succeeded with 200, and the assertion failed because the response had no username. So the failure shows the missing behavior, not a compile or environment error.
+The new test applicantDoesNotSeeUsernamesInTheirOwnApplicationHistory already passed, because nobody received a username yet. It protects the rule once the field exists; the fault injection in PET-73-green.txt shows that it can fail.

@@ -1,0 +1,138 @@
+PET-52 rehearsal: deployment, backup, rollback and restore with Docker Compose
+25 December 2026, 14:37 to 14:39, Europe/Istanbul. Docker 29.9.3, PostgreSQL 16.16, on a Linux machine.
+
+Images: built on that machine, not pulled from GHCR. The jars were built with Maven and put into the run
+stage of the Dockerfile.
+  0.1.0         source of tag v0.1.0
+  1.0.0-rc1     application code of main at 541d233 (the tag v1.0.0-rc1 did not exist yet)
+  0.0.0-broken  an image that exits at once, made for step 6
+  9.9.9         does not exist, for step 5
+Shortened here: Docker's container status lines, and the 50 app log lines that step 5b prints.
+
+
+== 14:37:19 1 deploy 0.1.0
+Deploying ghcr.io/hevalsogut/pet-adoption-site:0.1.0 to the test environment (project pet-adoption-test, port 8180)
+Smoke test: waiting up to 40s for http://localhost:8180/actuator/health
+Smoke test passed: http://localhost:8180/actuator/health returned {"status":"UP"}
+Version 0.1.0 is deployed to the test environment.
+{"id":1,"name":"Before","species":"DOG","status":"AVAILABLE","createdAt":"2026-12-25T11:37:35.618503965"}
+schema: 6
+
+== 14:37:35 2 backup
+Backup saved to before-rc1.dump (14743 bytes).
+
+== 14:37:36 3 deploy 1.0.0-rc1
+Deploying ghcr.io/hevalsogut/pet-adoption-site:1.0.0-rc1 to the test environment (project pet-adoption-test, port 8180)
+Smoke test: waiting up to 40s for http://localhost:8180/actuator/health
+Smoke test passed: http://localhost:8180/actuator/health returned {"status":"UP"}
+Version 1.0.0-rc1 is deployed to the test environment.
+schema: 9
+
+== 14:37:46 4 demo rehearsal on the candidate
+INSERT 0 1
+All 39 requests or checks passed on http://localhost:8180
+
+== 14:37:51 5a D-04 for real, script from main: image 9.9.9 does not exist
+Deploying ghcr.io/hevalsogut/pet-adoption-site:9.9.9 to the test environment (project pet-adoption-test, port 8180)
+ Image ghcr.io/hevalsogut/pet-adoption-site:9.9.9 Pulling 
+ Image ghcr.io/hevalsogut/pet-adoption-site:9.9.9 error from registry: unauthorized
+unauthorized 
+ Container pet-adoption-test-db-1 Running 
+ Container pet-adoption-test-app-1 Recreate 
+ Container pet-adoption-test-app-1 Error response from daemon: No such image: ghcr.io/hevalsogut/pet-adoption-site:9.9.9 
+Error response from daemon: No such image: ghcr.io/hevalsogut/pet-adoption-site:9.9.9
+Smoke test: waiting up to 40s for http://localhost:8180/actuator/health
+Smoke test passed: http://localhost:8180/actuator/health returned {"status":"UP"}
+Version 9.9.9 is deployed to the test environment.
+exit=0 running: ghcr.io/hevalsogut/pet-adoption-site:1.0.0-rc1 Up 15 seconds
+
+== 14:37:52 5b the fixed script
+Deploying ghcr.io/hevalsogut/pet-adoption-site:9.9.9 to the test environment (project pet-adoption-test, port 8180)
+ Image ghcr.io/hevalsogut/pet-adoption-site:9.9.9 Pulling 
+ Image ghcr.io/hevalsogut/pet-adoption-site:9.9.9 error from registry: unauthorized
+unauthorized 
+ Container pet-adoption-test-db-1 Running 
+ Container pet-adoption-test-app-1 Recreate 
+ Container pet-adoption-test-app-1 Error response from daemon: No such image: ghcr.io/hevalsogut/pet-adoption-site:9.9.9 
+Error response from daemon: No such image: ghcr.io/hevalsogut/pet-adoption-site:9.9.9
+Docker Compose could not start version 9.9.9.
+Deployment of 9.9.9 failed. Last app log lines:
+Rolling back to the previous version 1.0.0-rc1.
+Deploying ghcr.io/hevalsogut/pet-adoption-site:1.0.0-rc1 to the test environment (project pet-adoption-test, port 8180)
+ Container pet-adoption-test-app-1 Running 
+ Container pet-adoption-test-db-1 Running 
+ Container pet-adoption-test-db-1 Waiting 
+ Container pet-adoption-test-db-1 Healthy 
+Smoke test: waiting up to 40s for http://localhost:8180/actuator/health
+Smoke test passed: http://localhost:8180/actuator/health returned {"status":"UP"}
+Rolled back: version 1.0.0-rc1 is running again.
+exit=1 running: ghcr.io/hevalsogut/pet-adoption-site:1.0.0-rc1 Up 16 seconds
+
+== 14:38:03 6 unhealthy version: the app exits at start
+Deploying ghcr.io/hevalsogut/pet-adoption-site:0.0.0-broken to the test environment (project pet-adoption-test, port 8180)
+Smoke test: waiting up to 12s for http://localhost:8180/actuator/health
+Smoke test FAILED: http://localhost:8180/actuator/health did not report UP within 12s.
+Last response: no response
+Deployment of 0.0.0-broken failed. Last app log lines:
+app-1  | broken on purpose
+app-1  | broken on purpose
+app-1  | broken on purpose
+app-1  | broken on purpose
+app-1  | broken on purpose
+app-1  | broken on purpose
+app-1  | broken on purpose
+Rolling back to the previous version 1.0.0-rc1.
+Deploying ghcr.io/hevalsogut/pet-adoption-site:1.0.0-rc1 to the test environment (project pet-adoption-test, port 8180)
+Smoke test: waiting up to 12s for http://localhost:8180/actuator/health
+Smoke test passed: http://localhost:8180/actuator/health returned {"status":"UP"}
+Rolled back: version 1.0.0-rc1 is running again.
+exit=1 running: ghcr.io/hevalsogut/pet-adoption-site:1.0.0-rc1 Up 9 seconds
+
+== 14:38:25 7 backup of the candidate's data
+schema 9, animals 4, applications 5, users 4
+Backup saved to rc1.dump (21000 bytes).
+
+== 14:38:26 8 rollback by hand to 0.1.0, database stays at schema 9
+Deploying ghcr.io/hevalsogut/pet-adoption-site:0.1.0 to the test environment (project pet-adoption-test, port 8180)
+Smoke test: waiting up to 40s for http://localhost:8180/actuator/health
+Smoke test passed: http://localhost:8180/actuator/health returned {"status":"UP"}
+Version 0.1.0 is deployed to the test environment.
+running: ghcr.io/hevalsogut/pet-adoption-site:0.1.0 Up 9 seconds
+schema 9, animals 4, applications 5, users 4
+old app reads: 200
+old app writes: {"id":5,"name":"After rollback","species":"CAT","status":"AVAILABLE","createdAt":"2026-12-25T11:38:37.52143207"} [201]
+{"id":1,"name":"Before, renamed","species":"DOG","status":"AVAILABLE","createdAt":"2026-12-25T11:37:35.618504"} [200]
+
+== 14:38:37 9 a broken backup file changes nothing
+NOTICE:  database "petadoption_restore" does not exist, skipping
+pg_restore: error: could not read from input file: end of file
+The backup could not be restored. The database was not changed.
+exit=1
+schema 9, animals 5, applications 5, users 4
+running: ghcr.io/hevalsogut/pet-adoption-site:0.1.0 Up 11 seconds
+postgres,petadoption
+
+== 14:38:39 10 restore the backup from before the candidate
+NOTICE:  database "petadoption_restore" does not exist, skipping
+Database restored from before-rc1.dump. The app is stopped: deploy the matching version with scripts/deploy-test.sh <version>.
+schema 6, animals 1, applications 0, users 3
+running: []
+
+== 14:38:40 11 deploy the matching version 0.1.0
+Deploying ghcr.io/hevalsogut/pet-adoption-site:0.1.0 to the test environment (project pet-adoption-test, port 8180)
+Smoke test: waiting up to 40s for http://localhost:8180/actuator/health
+Smoke test passed: http://localhost:8180/actuator/health returned {"status":"UP"}
+Version 0.1.0 is deployed to the test environment.
+[{"id":1,"name":"Before","species":"DOG","status":"AVAILABLE","createdAt":"2026-12-25T11:37:35.618504"}]
+schema 6, animals 1, applications 0, users 3
+
+== 14:39:05 12 roll forward: restore the candidate's data and deploy 1.0.0-rc1
+Database restored from rc1.dump. The app is stopped: deploy the matching version with scripts/deploy-test.sh <version>.
+data in the backup file:      b5e3f6ce7b74b9b6
+data in the restored database: b5e3f6ce7b74b9b6
+Deploying ghcr.io/hevalsogut/pet-adoption-site:1.0.0-rc1 to the test environment (project pet-adoption-test, port 8180)
+Smoke test: waiting up to 40s for http://localhost:8180/actuator/health
+Smoke test passed: http://localhost:8180/actuator/health returned {"status":"UP"}
+Version 1.0.0-rc1 is deployed to the test environment.
+schema 9, animals 4, applications 5, users 4
+All 39 requests or checks passed on http://localhost:8180

@@ -2,6 +2,7 @@ package com.petadoption.application;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
 import java.util.List;
 import java.util.Map;
@@ -61,6 +62,7 @@ abstract class ApplicationDecisionEndpointTestSupport {
 	@AfterEach
 	void deleteFixture() {
 		if (applicationId != null) {
+			jdbc.update("DELETE FROM finalization_rejection WHERE application_id = ?", applicationId);
 			jdbc.update("DELETE FROM status_change WHERE application_id = ? OR animal_id = ?", applicationId, animalId);
 			jdbc.update("DELETE FROM adoption_application WHERE id = ?", applicationId);
 			jdbc.update("DELETE FROM pet WHERE id = ?", animalId);
@@ -72,10 +74,21 @@ abstract class ApplicationDecisionEndpointTestSupport {
 				.with(httpBasic(username, username)).contentType(MediaType.APPLICATION_JSON).content(json));
 	}
 
+	protected ResultActions recordHomeCheck(String username, String json) throws Exception {
+		return mockMvc.perform(put("/api/applications/{id}/home-check", applicationId)
+			.with(httpBasic(username, username)).contentType(MediaType.APPLICATION_JSON).content(json));
+	}
+
 	/** Posts the action without a request body, as the endpoints that take none expect. */
 	protected ResultActions perform(String action, String username) throws Exception {
 		return mockMvc.perform(post("/api/applications/{id}/" + action, applicationId)
 				.with(httpBasic(username, username)));
+	}
+
+	protected void setApplicationFixtureStatus(ApplicationStatus status) {
+		Boolean finalizedSlot = status == ApplicationStatus.FINALIZED ? Boolean.TRUE : null;
+		jdbc.update("UPDATE adoption_application SET status = ?, finalized_slot = ? WHERE id = ?",
+				status.name(), finalizedSlot, applicationId);
 	}
 
 	protected String applicationStatus() {

@@ -12,6 +12,7 @@ Every week, before the weekly improvement meeting. One member collects the numbe
 ## Analyses
 
 - [Waiting in In Review](bottleneck-analysis-in-review.md): bottleneck, improvement action and measured effect (PET-30)
+- [Merge on the day of approval](second-improvement-merge-on-approval-day.md): second improvement, before 7–18 December and after 19–23 December (PET-64)
 
 ## Metrics
 

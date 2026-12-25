@@ -1,0 +1,33 @@
+PET-44 red run
+Test commit: daef464 (committed 11:38:33, 20 December 2026, Europe/Istanbul); run finished 11:38:45, before any implementation existed.
+Command: ./mvnw -B -ntp test -Dtest='ApplicationClosureOnFinalizationTests,FinalizationLockOrderConcurrencyTests' (eclipse-temurin:21-jdk Docker image)
+
+Results:
+Failures: 
+ApplicationClosureOnFinalizationTests.eachClosureHasAHistoryEntryWithTheManagerAsActor:126 
+[List check single element] (1 failure)
+-- failure 1 --
+Expecting map:
+  {"actor"="manager", "new_status"="FINALIZED", "occurred_at"=2026-12-20T08:38:45.545 (java.sql.Timestamp), "previous_status"="APPROVED", "reason"=null}
+to contain entries:
+  ["reason"="Adoption completed"]
+but the following map entries had different values:
+  ["reason"=null (expected: "Adoption completed")]
+at ApplicationClosureOnFinalizationTests.lambda$eachClosureHasAHistoryEntryWithTheManagerAsActor$0(ApplicationClosureOnFinalizationTests.java:128)
+ApplicationClosureOnFinalizationTests.finalizingClosesEveryOtherOpenApplicationWithAnimalPlaced:109 
+Expecting actual:
+  ["FINALIZED", null]
+to contain exactly (and in same order):
+  ["FINALIZED", "Adoption completed"]
+but some elements were not found:
+  ["Adoption completed"]
+and others were not expected:
+  [null]
+
+ApplicationClosureOnFinalizationTests.theAffectedApplicantSeesTheClosedStatusAndReason:178 JSON path "$[0].status" expected:<CLOSED> but was:<IN_REVIEW>
+FinalizationLockOrderConcurrencyTests.finalizingAWhileBIsApprovedNeverDeadlocksAndAlwaysClosesB:109 [round 0: B] 
+expected: "CLOSED"
+ but was: "APPROVED"
+Tests run: 9, Failures: 4, Errors: 0, Skipped: 0
+
+All four failures are assertion failures. The other five tests passed without an implementation, because today's finalization closes nothing: endedApplicationsKeepTheirStatusAndGetNoHistory, applicationsForOtherAnimalsAreNotTouched, aFailedFinalizationClosesNothing, finalizingAnApplicationThatIsNotApprovedClosesNothing and unknownApplicationStillGetsNotFound. They guard against closing too much once closures exist; the green file records a fault-injection check for them.

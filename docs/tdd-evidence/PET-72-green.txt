@@ -1,0 +1,10 @@
+PET-72 green run, 19 December 2026 (Europe/Istanbul)
+Windows, Microsoft OpenJDK 21.0.9, Maven Wrapper and the H2 test profile.
+Command: mvnw.cmd -B -ntp clean verify
+Exit code: 0
+
+Relevant Maven output:
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.907 s -- in com.petadoption.application.ApplicationApprovalEndpointTests
+[INFO] Tests run: 21, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.204 s -- in com.petadoption.application.ApplicationHomeCheckEndpointTests
+[INFO] Tests run: 286, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS

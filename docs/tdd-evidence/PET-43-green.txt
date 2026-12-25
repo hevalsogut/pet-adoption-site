@@ -1,5 +1,6 @@
 PET-43 green run
 Run finished 22:13:35, 18 December 2026 (Europe/Istanbul), after ApplicationFinalizationService and POST /api/applications/{id}/finalize were added.
+The implementation was written with Claude Code after the red run finished (22:12:39), which is why the red and green runs are 56 seconds apart. Added on 21 December 2026 (PET-77), as Heval asked in the review of #38.
 Command: .\mvnw.cmd -B -ntp test -Dtest=ApplicationFinalizationEndpointTests (Windows, OpenJDK 21.0.11)
 
 Tests run: 15, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 16.34 s -- in com.petadoption.application.ApplicationFinalizationEndpointTests

@@ -1,6 +1,7 @@
 # PET-18: a release tag on main builds a versioned image, deploys it to a test environment with
 # Docker Compose, runs the /actuator/health smoke test and, only if that passes, publishes the image.
 # Release: git tag v1.2.3 <commit on main> && git push origin v1.2.3   (see docs/deployment.md)
+# Release candidate: the same with v1.2.3-rc1 (PET-52).
 # A pull request that changes the release files runs the same steps as a rehearsal, without publishing.
 name: Release
 
@@ -46,12 +47,11 @@ jobs:
             echo "version=0.0.0-pr${{ github.event.number }}" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          tag="${GITHUB_REF_NAME}"
-          if [[ ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::Tag $tag is not of the form v<major>.<minor>.<patch>."
+          if ! version="$(scripts/release-version.sh "$GITHUB_REF_NAME" 2>&1)"; then
+            echo "::error::$version"
             exit 1
           fi
-          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - name: Check that the tagged commit is on main
         if: github.event_name == 'push'

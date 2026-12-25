@@ -45,7 +45,7 @@ The image can also be built without Compose: `docker build -t pet-adoption .`. T
 
 ### Releases and the test environment
 
-A tag `v<major>.<minor>.<patch>` on `main` starts `.github/workflows/release.yml`. The workflow builds the versioned image, deploys it to the test environment with Docker Compose, smoke tests `/actuator/health`, and then publishes the image to GitHub Container Registry. To deploy a version by hand, run `scripts/deploy-test.sh <version>`. Release, deployment and rollback steps are in [docs/deployment.md](docs/deployment.md).
+A tag `v<major>.<minor>.<patch>` on `main` starts `.github/workflows/release.yml`. The workflow builds the versioned image, deploys it to the test environment with Docker Compose, smoke tests `/actuator/health`, and then publishes the image to GitHub Container Registry. To deploy a version by hand, run `scripts/deploy-test.sh <version>`. A release candidate uses `v<major>.<minor>.<patch>-rc<number>`. Release, deployment and rollback steps are in [docs/deployment.md](docs/deployment.md), backup and restore in [docs/recovery.md](docs/recovery.md).
 
 ## Run for development
 
@@ -86,9 +86,14 @@ Start only `db` here. If the app container is also running, it already uses port
 | `POST /api/applications` | Applicant | `201` with the new application, which starts as `SUBMITTED`. Body: `{"animalId": 1}`. The animal must be `AVAILABLE`, and you must not already have an open application (`SUBMITTED`, `IN_REVIEW` or `APPROVED`) for it; otherwise `409` and nothing is saved. Unknown animal: `404` |
 | `POST /api/applications/{id}/withdraw` | Applicant (own only) | `200` with the application, now `WITHDRAWN`, and the reason as its `statusReason`. Body: `{"reason": "Moving abroad"}` (required, at most 500 characters; otherwise `400`). Only from `SUBMITTED` or `IN_REVIEW`; any other status: `409` and nothing changes. Unknown id, or an application of another applicant: `404`. The animal does not change. After withdrawing, you can apply for the same animal again |
 | `GET /api/applications/mine` | Applicant | `200` with your own applications, newest first. Each has `id`, `animalId`, `status`, `statusReason` (why it has that status, for example the closing reason `animal placed`; `null` while `SUBMITTED`) and `submittedAt`. Other applicants' applications are never listed |
-| `GET /api/applications/{id}` | Applicant (own only), Staff, Manager | `200` with the application. Unknown id, or an application of another applicant: `404` |
+| `GET /api/applications/{id}` | Applicant (own only), Staff, Manager | `200` with the application. Staff and Managers also see `homeCheck` if recorded. Unknown id, or an application of another applicant: `404` |
 | `POST /api/applications/{id}/review` | Staff, Manager | `200`. Moves a `SUBMITTED` application to `IN_REVIEW`. No body. Any other status: `409` and nothing changes. Unknown id: `404` |
-| `POST /api/applications/{id}/finalize` | Manager | `200` with `id`, `status` (`FINALIZED`), `animalId` and `animalStatus` (`ADOPTED`). No body. The application must be `APPROVED` and its animal `ON_HOLD`; otherwise `409` and nothing changes. Both changes and their history entries are saved in one transaction. Unknown id: `404` |
+| `PUT /api/applications/{id}/home-check` | Staff, Manager | `200` with the application and the latest `homeCheck`. Body: `{"result":"PASSED","note":"Secure garden"}`. Result must be `PASSED` or `FAILED` and note must be nonblank and at most 500 characters. Only allowed in `IN_REVIEW`. Unknown id: `404`, wrong state: `409`. Recording or replacing a check leaves the status and status history unchanged. |
+| `POST /api/applications/{id}/approve` | Staff, Manager | `200` with the application decision. A reason and a recorded `PASSED` home check are required. The application must be `IN_REVIEW`. Approval moves it to `APPROVED` and puts or keeps the animal `ON_HOLD`. Missing or failed check: `409` without changes. |
+| `POST /api/applications/{id}/reject` | Staff, Manager | `200` with the application decision. From `IN_REVIEW`, records a reason and changes the application to `REJECTED`. Rejection does not require a home check. |
+| `POST /api/applications/{id}/finalize` | Manager | `200` with `id`, `status` (`FINALIZED`), `animalId` and `animalStatus` (`ADOPTED`). No body. The application must be `APPROVED` and its animal `ON_HOLD`; otherwise `409` and the statuses stay unchanged. A second finalization attempt also writes a separate audit record. The application gets the reason `Adoption completed`, and every other open application for the animal (`SUBMITTED`, `IN_REVIEW` or `APPROVED`) becomes `CLOSED` with the reason `animal placed`, which its applicant sees in their list. All changes and their history entries are saved in one transaction. Unknown id: `404` |
+| `GET /api/applications/{id}/history` | Applicant (own only), Staff, Manager | `200` with the status changes of the application, newest first. Each has `id`, `previousStatus` (`null` for the submission), `newStatus`, `actorId`, `occurredAt` and `reason`. Staff and Managers also see `actorUsername`, the username of the person who acted. Unknown id, or an application of another applicant: `404` |
+| `GET /api/animals/{id}/history` | Staff, Manager | `200` with the status changes of the animal, newest first, with the same fields including `actorUsername`. Unknown id: `404` |
 
 Status changes follow the [animal state model](docs/models/animal-state.puml). A change that it does not allow returns `409` and changes nothing. Only Staff and Managers see the reason (`statusReason`), because it can contain health details.
 
@@ -106,13 +111,16 @@ Invalid input returns `400` with a problem response (RFC 9457). Its `errors` fie
 - Every change merges through a pull request approved by another member. The author never approves their own pull request.
 - The CI pipeline (`.github/workflows/ci.yml`) runs `./mvnw -B verify` on every pull request into `main` and on every push to `main`. It must be green before merging.
 - GitHub branch protection is not available on our free private repository. These rules are enforced by review, not by GitHub.
+- How a CI failure is diagnosed and fixed: [docs/ci-failure.md](docs/ci-failure.md) (PET-76, a controlled failure exercise).
 - A card is Done only when it meets the [Definition of Done](docs/kanban-policies.md#definition-of-done).
+- Generative AI use is stated in each pull request and recorded in the [AI assistance log](docs/ai-assistance.md) (PET-77).
 
 ## Progress reports
 
 - [Week 3 integrated progress report](docs/reports/2026-12-18-week-3-progress.md) (18 December 2026)
 - Weekly flow reports: [docs/metrics/reports/](docs/metrics/reports/)
 - [Risk register](docs/risks.md)
+- [Final demo script](docs/demo/final-demo.md) (PET-55)
 
 ## How we work
 

@@ -12,10 +12,12 @@ class ApplicationApprovalEndpointTests extends ApplicationDecisionEndpointTestSu
 
 	private static final String APPROVE = "approve";
 	private static final String REASON = "{\"reason\":\"Home check passed\"}";
+	private static final String PASSED = "{\"result\":\"PASSED\",\"note\":\"Secure garden\"}";
 
 	@ParameterizedTest
 	@ValueSource(strings = {"staff", "manager"})
 	void approvalChangesBothStatusesAndRecordsTheActor(String user) throws Exception {
+		recordHomeCheck("staff", PASSED).andExpect(status().isOk());
 		decide(APPROVE, user, REASON)
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.status").value("APPROVED"));
@@ -35,6 +37,7 @@ class ApplicationApprovalEndpointTests extends ApplicationDecisionEndpointTestSu
 
 	@Test
 	void aSecondApprovalOnTheSameAnimalKeepsItsExistingHold() throws Exception {
+		recordHomeCheck("staff", PASSED).andExpect(status().isOk());
 		jdbc.update("UPDATE pet SET status = 'ON_HOLD' WHERE id = ?", animalId);
 		decide(APPROVE, "staff", REASON).andExpect(status().isOk());
 		assertThat(applicationStatus()).isEqualTo("APPROVED");
@@ -45,6 +48,7 @@ class ApplicationApprovalEndpointTests extends ApplicationDecisionEndpointTestSu
 
 	@Test
 	void unavailableAnimalRollsBackApplicationAndHistory() throws Exception {
+		recordHomeCheck("staff", PASSED).andExpect(status().isOk());
 		jdbc.update("UPDATE pet SET status = 'UNAVAILABLE' WHERE id = ?", animalId);
 		decide(APPROVE, "staff", REASON).andExpect(status().isConflict());
 		assertThat(applicationStatus()).isEqualTo("IN_REVIEW");
