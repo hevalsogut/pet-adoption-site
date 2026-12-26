@@ -30,27 +30,58 @@ SYNTHETIC_PASSWORDS='petadoption|applicant|staff|manager|\.\.\.|\$\{?[A-Z_]+\}?|
 
 cd "$(dirname "$0")/.."
 # Privacy, fail-closed. 1) Replace email addresses in every exported file. 2) Scan every file and
-# stop on any email address or credential pattern that is left.
+# stop on any email address or credential pattern that is left. Findings are reported only as
+# file:line and a rule name, never with the matched text. Any scan error (missing or unreadable
+# folder or file) stops the script with exit code 2; only grep's "no match" (exit 1) counts as clean.
+scan_rule() { # scan_rule <rule-name> <grep-flags> <regex> [exclude-regex]; prints "file:line rule".
+	local rule="$1" flags="$2" re="$3" exclude="${4:-}" raw status=0
+	raw="$(grep -r -n -I -s -E $flags -- "$re" "$SCAN_DIR")" || status=$?
+	if [[ "$status" -gt 1 ]]; then
+		echo "Privacy check ERROR: the ${rule} scan of ${SCAN_DIR} failed (grep exit ${status})." >&2
+		exit 2
+	fi
+	[[ -z "$raw" ]] && return 0
+	if [[ -n "$exclude" ]]; then
+		raw="$(printf '%s\n' "$raw" | grep -viE -- "$exclude")" || true
+	fi
+	[[ -z "$raw" ]] && return 0
+	printf '%s\n' "$raw" | cut -d: -f1,2 | sort -u | sed "s/\$/ ${rule}/"
+}
+
 privacy_check() {
-	local dir="$1" hits
-	find "$dir" -type f \( -name '*.json' -o -name '*.tsv' \) -print0 | while IFS= read -r -d '' f; do
-		sed -E -i.bak "s/${EMAIL_RE}/[email removed]/g" "$f" && rm "${f}.bak"
-	done
-	hits="$(mktemp)"
-	{
-		grep -rEnI "$EMAIL_RE" "$dir" || true
-		grep -rEnoI "$SECRET_RE" "$dir" || true
-		grep -rEnoiI "$PASSWORD_RE" "$dir" | grep -viE "[:=][ \"']*(${SYNTHETIC_PASSWORDS})[ \"',;}]*$" || true
-	} > "$hits"
-	if [[ -s "$hits" ]]; then
-		echo "Privacy check FAILED in ${dir}: possible email addresses or credentials. No archive was created." >&2
-		cat "$hits" >&2
-		rm "$hits"
-		echo "Redact them, then check again with: scripts/export-evidence.sh --check-only ${dir}" >&2
+	SCAN_DIR="$1"
+	local findings
+	if [[ ! -d "$SCAN_DIR" || ! -r "$SCAN_DIR" || ! -x "$SCAN_DIR" ]]; then
+		echo "Privacy check ERROR: ${SCAN_DIR} is not a readable folder." >&2
+		exit 2
+	fi
+	local f
+	while IFS= read -r -d '' f; do
+		if [[ ! -r "$f" || ! -w "$f" ]]; then
+			echo "Privacy check ERROR: ${f} cannot be read or written." >&2
+			exit 2
+		fi
+		if [[ "$f" == *.json || "$f" == *.tsv ]]; then
+			if ! sed -E -i.bak "s/${EMAIL_RE}/[email removed]/g" "$f" 2>/dev/null; then
+				echo "Privacy check ERROR: could not redact ${f}." >&2
+				exit 2
+			fi
+			rm "${f}.bak"
+		fi
+	done < <(find "$SCAN_DIR" -type f -print0)
+	findings="$(
+		scan_rule email "" "$EMAIL_RE"
+		scan_rule credential "" "$SECRET_RE"
+		scan_rule password "-o -i" "$PASSWORD_RE" "[:=][ \"']*(${SYNTHETIC_PASSWORDS})[ \"',;}]*$"
+	)"
+	if [[ -n "$findings" ]]; then
+		echo "Privacy check FAILED in ${SCAN_DIR}: possible email addresses or credentials. No archive was created." >&2
+		echo "Findings (file:line rule; matched text is not shown):" >&2
+		printf '%s\n' "$findings" >&2
+		echo "Redact them, then check again with: scripts/export-evidence.sh --check-only ${SCAN_DIR}" >&2
 		exit 1
 	fi
-	rm "$hits"
-	echo "Privacy check passed for ${dir}"
+	echo "Privacy check passed for ${SCAN_DIR}"
 }
 
 if [[ "${1:-}" == "--check-only" ]]; then

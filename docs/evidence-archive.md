@@ -38,7 +38,8 @@ Requirements: `gh` signed in with read access, `jq` and `curl`. Without `JIRA_EM
 The script stops with an error, and creates no archive, in these cases:
 
 - **Incomplete Jira history.** The changelog and the comments of every card are read page by page from their own endpoints (`/issue/{key}/changelog` and `/issue/{key}/comment`), not taken from the search result, which can cut them short. For each card the number exported must equal the total Jira reports. The counts are kept in `jira/completeness.tsv`.
-- **Personal data or credentials.** Every exported file is checked, both GitHub and Jira, including review bodies and comments copied word for word. Email addresses are first replaced with `[email removed]`. Then the whole export is scanned for email addresses, token formats (GitHub, Atlassian, Slack, AWS), private keys, bearer headers, and password assignments other than the synthetic development values in the README (`petadoption`, `applicant`, `staff`, `manager`). Any match is listed and the script stops.
+- **Personal data or credentials.** Every exported file is checked, both GitHub and Jira, including review bodies and comments copied word for word. Email addresses are first replaced with `[email removed]`. Then the whole export is scanned for email addresses, token formats (GitHub, Atlassian, Slack, AWS), private keys, bearer headers, and password assignments other than the synthetic development values in the README (`petadoption`, `applicant`, `staff`, `manager`). Any match stops the script with exit code 1. A finding is reported only as `file:line` and a rule name (`email`, `credential` or `password`), never with the matched text, so the check itself does not leak what it found.
+- **Scan errors.** A missing or unreadable folder, a file that cannot be read or redacted, or a `grep` error stops the script with exit code 2. Only `grep`'s "no match" result counts as clean.
 
 After redacting a match by hand, check the folder again before packaging it:
 
@@ -62,6 +63,6 @@ How the result was checked:
 
 - **A card with long history, compared with Jira directly:** PET-31 has 16 changelog entries in the archive, and Jira's changelog API also reports 16, with the same timestamps. PET-62 has 4 comments, and Jira also reports 4.
 - **Against the flow-report dataset:** all 303 status changes of PET-13 to PET-77 used for the [final flow report](metrics/reports/2026-12-22.md) are in the archive. The archive also has later moves from 25 December, and the moves made when cards were created.
-- **Fail-closed check:** tested with planted data. An email address was replaced, while a `ghp_…` token and `password=hunter2` stopped the script with exit code 1. `DB_PASSWORD=petadoption` passed.
+- **Fail-closed check:** tested with synthetic data after Veli's second review. Clean data (`DB_PASSWORD=petadoption`, `password: applicant`) passed with exit code 0. A `ghp_…` token and `password=hunter2secret` gave exit code 1 and were reported only as `a.json:2 credential` and `a.json:3 password`. An email address in a `.txt` file was reported as `n.txt:1 email`. Neither the token, the password nor the email address appeared in the output. A missing folder and an unreadable file gave exit code 2. The `v1.0.0` archive was checked again with the new version and passed.
 
 The archive was made before PET-78 itself was merged, so PET-78's last moves are not in it. If the team wants a final snapshot, run the script again after the last card is Done and attach the new archive next to this one.
