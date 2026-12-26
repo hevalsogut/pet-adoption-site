@@ -2,7 +2,7 @@
 
 Software Engineering, Topic 16 · Heval Söğüt, Veli Ünüşdü and Hasan · [PET-54](https://hevalsogut.atlassian.net/browse/PET-54)
 
-Draft evidence snapshot, 22 December 2026. The implementation baseline is `main` at `6758f1d`, with [passing CI](https://github.com/hevalsogut/pet-adoption-site/actions/runs/51014140165). The final version is awaiting release verification. The [evidence index](evidence-index.md) maps course deliverables to their records and highlights the outstanding evidence.
+Final, `v1.0.0` at `5d1c10f` ([source revision](https://github.com/hevalsogut/pet-adoption-site/commit/5d1c10f4a0c20ad716a4317be9bc98609eaeda67)). Updated 26 December 2026. The [GitHub release](https://github.com/hevalsogut/pet-adoption-site/releases/tag/v1.0.0) and [successful release run](https://github.com/hevalsogut/pet-adoption-site/actions/runs/51843971457) identify the build used for assessment. The [evidence index](evidence-index.md) maps the course deliverables to their records.
 
 ## Method and delivery process
 
@@ -14,7 +14,7 @@ The review bottleneck analysis led to explicit review actions. The week 3 checkp
 
 The first simulated client meeting compared the applicant's preference for a quick decision with the shelter's need for extra checks. The three candidate requirements became the basis for submitting an application for an Available animal (CR-1), recording an approval reason and placing the animal On Hold (CR-2), and allowing only one finalized placement per animal (CR-3). The [open questions log](../meetings/open-questions.md) preserves assumptions and later decisions. Client feedback and external-review simulations are labelled in their source records.
 
-The [SRS v1.5](../SRS.md) links user and system requirements to verification and documents the submission and finalization forms, decision rules and acceptance scenarios. CHG-1 changed the already implemented approval rule. Staff or Managers must record a passed home check before approving a case. Missing or failed checks are rejected without changing state, and rejection remains a separate action. The [change log](../requirements-change-log.md) records the impact and client decisions. CHG-2 and CHG-3 are recorded from the 21 December role-play, with the second baseline change still tracked in [PET-73](https://hevalsogut.atlassian.net/browse/PET-73).
+The [SRS v1.6](../SRS.md) links user and system requirements to verification and documents the submission and finalization forms, decision rules and acceptance scenarios. CHG-1 changed the already implemented approval rule. Staff or Managers must record a passed home check before approving a case. Missing or failed checks are rejected without changing state, and rejection remains a separate action. The [change log](../requirements-change-log.md) records the impact and client decisions. CHG-3 added actor usernames to status history for Staff and Managers (FR-08). CHG-2 deferred in-app veterinary checks (FR-10) beyond the MVP. [PET-73](https://hevalsogut.atlassian.net/browse/PET-73) records both decisions.
 
 The [architecture](../architecture.md) documents the Spring Boot REST application, role checks, persistence and tooling. The [UML models](../models/README.md) cover use cases, domain classes, state transitions and sequence diagrams. The submission and finalization sequences show where a request can return HTTP 409. Finalization changes the chosen application and animal and closes competing open applications in one transaction. Database and concurrency safeguards preserve one placement per animal.
 
@@ -23,23 +23,32 @@ The [architecture](../architecture.md) documents the Spring Boot REST applicatio
 - The Maven wrapper and JDK 21 verify the build in [CI](../../.github/workflows/ci.yml). The workflow publishes test results and JaCoCo coverage. The [controlled CI failure](../ci-failure.md) documents diagnosis and correction.
 - [CHG-1 regression evidence](../tdd/requirement-change-1.md) captures the failing approval tests and the green implementation. [PET-45](../tdd/pet-45-second-finalization.md) covers sequential duplicate finalization. [PET-46 evidence](../tdd-evidence/PET-46-green.txt) covers the concurrent case where one request succeeds and the other receives 409.
 - [PR #48](https://github.com/hevalsogut/pet-adoption-site/pull/48) records API acceptance automation for SC-01 and SC-02. [PR #60](https://github.com/hevalsogut/pet-adoption-site/pull/60), merged on 25 December ([PET-50](https://hevalsogut.atlassian.net/browse/PET-50)), adds SC-03, the competing-applications scenario for Luna: one application is finalized and the other is closed with "animal placed", and two Managers finalizing at the same time get exactly one success. The [fault-injection record](../tdd-evidence/PET-50-fault.txt) shows that both tests fail when this behaviour is broken. C's withdrawal and a new submission after the placement are covered by separate tests, as [SC-03](../SRS.md#sc-03-competing-applications-for-luna) states.
-- Initial access-control and reproducible-build checks are recorded in [PET-51](https://hevalsogut.atlassian.net/browse/PET-51). Full-version evidence still needs the release candidate, including p95 latency and the Swagger UI usability run. README-only installation by a person outside the team is tracked separately in [PET-53](https://hevalsogut.atlassian.net/browse/PET-53).
+- [PET-51 NFR verification](../nfr-results.md) passed on RC1. The access matrix passed 10 checks, p95 was 83.68 ms for browsing and 91.88 ms for submission, the Swagger participant completed all six tasks in 3 min 49 s with no assistance, and the clean build passed 309 tests. [PET-53 independent setup](../pet-53-independent-setup.md) verified README-only installation and health on Windows.
 - The consolidated TDD log, controlled fault-injection report and defect log are tracked in [PET-66](https://hevalsogut.atlassian.net/browse/PET-66), [PET-67](https://hevalsogut.atlassian.net/browse/PET-67) and [PET-69](https://hevalsogut.atlassian.net/browse/PET-69). Individual existing records are linked in the index.
 
 ## Deployment and release
 
 The [release workflow](../../.github/workflows/release.yml) verifies a tag on `main`, runs the tests, builds the Docker image, deploys it with PostgreSQL through Compose, and checks `/actuator/health`. The workflow publishes the image to GHCR after the smoke test passes. The [deployment guide](../deployment.md) documents the test environment and rollback. The existing `v0.1.0` tag provides the historical rehearsal baseline.
 
-[PET-52](https://hevalsogut.atlassian.net/browse/PET-52) tracks the candidate deployment, backup/restore and rollback rehearsal. An older application image leaves newer Flyway migrations in place, so the rehearsal needs to show how data can be recovered when rollback crosses an incompatible migration. The known deployment defect and its impact on smoke-test results are recorded in the [Definition of Done](../kanban-policies.md#exceptions).
+[PET-52](https://hevalsogut.atlassian.net/browse/PET-52) verified backup, restore and rollback with the release candidate. Restoring a compatible database backup recovered the schema and data when rolling back across migrations. The [defect log](../defects.md) records the fix for D-04 and reports no open critical defect.
 
-| Release evidence | Status at this snapshot |
+| Release evidence | Result |
 | --- | --- |
-| `v1.0.0-rc1` tag, tested revision, run and smoke-test evidence | Pending [PET-52](https://hevalsogut.atlassian.net/browse/PET-52) |
-| NFR report, independent setup record, recovery and defect evidence | Pending [PET-51](https://hevalsogut.atlassian.net/browse/PET-51), [PET-53](https://hevalsogut.atlassian.net/browse/PET-53), [PET-52](https://hevalsogut.atlassian.net/browse/PET-52) and [PET-69](https://hevalsogut.atlassian.net/browse/PET-69) |
-| Final `v1.0.0` tag and successful deployment/publish run | Pending release readiness |
-| Final image URI/digest and published release notes | Pending the successful final release run |
+| Candidate deployment (PET-52) | [`v1.0.0-rc1`](https://github.com/hevalsogut/pet-adoption-site/tree/v1.0.0-rc1) at `a8c4271`. [Candidate workflow](https://github.com/hevalsogut/pet-adoption-site/actions/runs/51783587141) passed deployment and health checks. |
+| Non-functional checks (PET-51) | [NFR-01 to NFR-04 results](../nfr-results.md) passed on RC1. |
+| Independent setup (PET-53) | [README-only setup record](../pet-53-independent-setup.md) confirms startup and HTTP 200 health on RC1. |
+| Recovery (PET-52) | [Recovery guide and rehearsal evidence](../recovery.md#5-evidence-rehearsal-of-25-december-2026) cover backup, restore, rollback and post-rollback health checks. |
+| Final release (PET-54) | [`v1.0.0` release and notes](https://github.com/hevalsogut/pet-adoption-site/releases/tag/v1.0.0) at `5d1c10f`. The [release run](https://github.com/hevalsogut/pet-adoption-site/actions/runs/51843971457) passed 309 tests, deployment, the health smoke test and image publication. |
+| Container image | `ghcr.io/hevalsogut/pet-adoption-site:1.0.0`, digest `sha256:e3764b4aebb3cb6673b2db63dc959be4e1a6c724ab0d4a1fffb97b6b872554df`. |
+| Assessment archive (PET-78) | The [evidence archive record](../evidence-archive.md#archive-for-v100) links the GitHub and Jira export attached to the release. |
 
-The final release notes should identify the tested revision, covered cards and requirement IDs, known defects or deferred scope, and the deployment run and image digest. The final links belong in this report and the index when they exist.
+## Limitations and follow-up
+
+- The shelter client and the client acceptance sessions were simulated. See the [client meeting record](../meetings/2026-12-21-client-meeting.md).
+- CHG-3 originated in the simulated client session. A team member reproduced the underlying history display issue during the demo. The request has no external client or instructor confirmation. Its [provenance](../requirements-change-log.md#source-of-the-change) is documented separately from the implementation and tests.
+- Automatic GitHub branch protection is unavailable on the project's free private plan. The team applies the [review and CI policy](../../README.md#working-rules) manually.
+- The [Swagger participant](../nfr-results.md#nfr-03-participant-result) suggested README animal-read and decision examples, clearer Swagger tags and descriptions, and additional error schemas. Those documentation improvements were deferred. All six usability tasks passed.
+- The [Luna demo rehearsal](../demo/2026-12-25-rehearsal.txt) passed 39 checks on PostgreSQL. [PET-55](https://hevalsogut.atlassian.net/browse/PET-55) tracks the final release rehearsal and defense.
 
 ## Lessons learned
 
