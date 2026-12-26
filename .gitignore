@@ -36,3 +36,6 @@ build/
 
 # Database backups (scripts/backup-db.sh)
 backups/
+
+# Evidence exports (scripts/export-evidence.sh); attach the archive to the release instead
+evidence-archive/
