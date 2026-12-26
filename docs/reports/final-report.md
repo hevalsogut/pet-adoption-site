@@ -4,11 +4,34 @@ Software Engineering, Topic 16 · Heval Söğüt, Veli Ünüşdü and Hasan · [
 
 Final, `v1.0.0` at `5d1c10f` ([source revision](https://github.com/hevalsogut/pet-adoption-site/commit/5d1c10f4a0c20ad716a4317be9bc98609eaeda67)). Updated 26 December 2026. The [GitHub release](https://github.com/hevalsogut/pet-adoption-site/releases/tag/v1.0.0) and [successful release run](https://github.com/hevalsogut/pet-adoption-site/actions/runs/51843971457) identify the build used for assessment. The [evidence index](evidence-index.md) maps the course deliverables to their records.
 
+## Product scope
+
+`v1.0.0` covers the shelter workflow from publishing an available animal through recording a placement. The [SRS traceability tables](../SRS.md#requirements-traceability) define the requirements and their verification.
+
+| MVP capability | Requirements |
+| --- | --- |
+| Staff maintain animal records and availability, and applicants browse available animals. | FR-01, FR-02 |
+| Applicants submit or withdraw applications and view their own applications. | FR-03, FR-04 |
+| Staff or Managers review applications and record decision reasons. Approval requires a passed home check and places the animal On Hold. | FR-05, FR-11 |
+| A Manager finalizes one placement per animal. Finalization closes competing applications and conflicting attempts are rejected. | FR-06, FR-07 |
+| Status history records changes and audit details. Staff and Managers can see actor usernames under CHG-3. | FR-08 |
+| Applicant, Staff and Manager roles enforce access boundaries. | FR-09 |
+
+In-app veterinary checks (FR-10) are outside this release. [CHG-2](../requirements-change-log.md#chg-2-impact-analysis) deferred them beyond the MVP. Course rehearsals use synthetic data in a test environment. Production deployment and use with live shelter records were outside the project scope.
+
 ## Method and delivery process
 
 The team used Kanban to deliver small increments through Jira and GitHub. Cards carried acceptance criteria and were pulled according to capacity and dependencies. The board limits were three cards in In Progress and two in In Review. The team reviewed work in progress, throughput, cycle time and work item age. The [weekly flow reports](../metrics/reports/) provide the measurements, and the [week 3 checkpoint](2026-12-18-week-3-progress.md) records feasibility, risks and the remaining forecast.
 
 The review bottleneck analysis led to explicit review actions. The week 3 checkpoint measured 13.9 hours from PR to first approval in week 2 and 1.1 hours in week 3. Those are checkpoint figures. The [whole-project flow summary](../metrics/reports/2026-12-22.md#part-2-the-whole-project) (PET-62) and the [second improvement assessment](../metrics/second-improvement-merge-on-approval-day.md) (PET-64) give the final figures. The [Definition of Done](../kanban-policies.md#definition-of-done) records review exceptions and requires approval on the latest commit, green PR and post-merge CI, and resolution of critical defects.
+
+## Deviations from the plan
+
+- **Target date.** The team aimed to finish by 24 December. At the cutoff, 58 of 65 cards were Done. On 25 December the internal target moved to 26 December. The course deadline stayed unchanged. [Final flow report](../metrics/reports/2026-12-22.md#the-24-december-goal)
+- **Work-in-progress limits.** On 9 and 10 December, In Review exceeded its two-card limit twice. On 17 and 20 December, In Progress exceeded its three-card limit twice. The report also records a separate 25 December breach. [WIP history](../metrics/reports/2026-12-22.md#wip-limit-breaches-whole-project)
+- **Review gate.** PRs #23 and #31 merged without prior approval. PR #10 had an earlier approval, but it was not renewed after a subsequent commit. PET-65 recorded these exceptions and formalized the last-commit approval and CI checks. [Definition of Done exceptions](../kanban-policies.md#exceptions)
+- **Scope.** The team deferred FR-10 veterinary checks after the simulated client discussion. [CHG-2 decision](../requirements-change-log.md#chg-2-impact-analysis)
+- **CI evidence.** No genuine CI run had failed when PET-76 was performed, so the team deliberately introduced and corrected a failing test on a feature branch to demonstrate diagnosis and recovery. [Controlled CI exercise](../ci-failure.md)
 
 ## Requirements and design
 
@@ -42,13 +65,19 @@ The [release workflow](../../.github/workflows/release.yml) verifies a tag on `m
 | Container image | `ghcr.io/hevalsogut/pet-adoption-site:1.0.0`, digest `sha256:e3764b4aebb3cb6673b2db63dc959be4e1a6c724ab0d4a1fffb97b6b872554df`. |
 | Assessment archive (PET-78) | The [evidence archive record](../evidence-archive.md#archive-for-v100) links the GitHub and Jira export attached to the release. |
 
+## Quick start for v1.0.0
+
+1. Check out the `v1.0.0` tag in a local copy with Docker and Compose available.
+2. Follow the [README quick smoke test](../../README.md#quick-smoke-test) to start the stack and check that `/actuator/health` returns UP. Use the source already checked out at `v1.0.0`.
+3. Open Swagger UI, authorize with a [synthetic account](../../README.md#login-and-api-documentation), and run `GET /api/me` to verify the active role. The README also describes the published-image route.
+
 ## Limitations and follow-up
 
 - The shelter client and the client acceptance sessions were simulated. See the [client meeting record](../meetings/2026-12-21-client-meeting.md).
 - CHG-3 originated in the simulated client session. A team member reproduced the underlying history display issue during the demo. The request has no external client or instructor confirmation. Its [provenance](../requirements-change-log.md#source-of-the-change) is documented separately from the implementation and tests.
 - Automatic GitHub branch protection is unavailable on the project's free private plan. The team applies the [review and CI policy](../../README.md#working-rules) manually.
 - The [Swagger participant](../nfr-results.md#nfr-03-participant-result) suggested README animal-read and decision examples, clearer Swagger tags and descriptions, and additional error schemas. Those documentation improvements were deferred. All six usability tasks passed.
-- The [Luna demo rehearsal](../demo/2026-12-25-rehearsal.txt) passed 39 checks on PostgreSQL. [PET-55](https://hevalsogut.atlassian.net/browse/PET-55) tracks the final release rehearsal and defense.
+- The [Luna demo rehearsal on v1.0.0](../demo/2026-12-26-rehearsal-v1.0.0.txt) passed all 39 checks with Docker and PostgreSQL. [PET-55](https://hevalsogut.atlassian.net/browse/PET-55) tracks team practice and the defense.
 
 ## Lessons learned
 
