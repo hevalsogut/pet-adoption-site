@@ -13,6 +13,7 @@ Every week, before the weekly improvement meeting. One member collects the numbe
 
 - [Waiting in In Review](bottleneck-analysis-in-review.md): bottleneck, improvement action and measured effect (PET-30)
 - [Merge on the day of approval](second-improvement-merge-on-approval-day.md): second improvement, before 7–18 December and after 19–23 December (PET-64)
+- [Final flow report and whole-project summary](reports/2026-12-22.md): 22–24 December, and 28 November to 24 December (PET-62)
 
 ## Metrics
 
@@ -37,10 +38,10 @@ Write down the count for each column. If a column was over its limit at any time
 Number of cards that entered Done in the week.
 
 ```
-project = PET AND status CHANGED TO "Done" DURING ("YYYY-MM-DD", "YYYY-MM-DD")
+project = PET AND issuetype != Epic AND status CHANGED TO "Done" DURING ("YYYY-MM-DD", "YYYY-MM-DD")
 ```
 
-Use the Monday and Sunday of the week. The result count is the throughput.
+Use the Monday and Sunday of the week. The result count is the throughput. Epics are not work items: they group cards and were closed on 25 December when all their cards were Done (PET-78), so they are left out.
 
 ### Cycle time
 

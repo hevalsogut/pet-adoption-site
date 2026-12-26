@@ -8,26 +8,32 @@ The [architecture description](docs/architecture.md) explains the layers, the RE
 
 ## Run with Docker
 
-Requirements: Docker with Docker Compose (for example Docker Desktop). Java and Maven are not needed on your machine.
+Requirements: Docker with Docker Compose (for example Docker Desktop). Run these commands from the repository root.
 
-```
-docker compose up -d --build   # build the app image, then start PostgreSQL 16 and the app
-docker compose ps              # both services should be running; db shows "healthy"
-docker compose logs -f app     # follow the app log; stop following with Ctrl+C
+For a source-based test of release candidate 1, check out `v1.0.0-rc1` before running Compose:
+
+```sh
+git checkout v1.0.0-rc1
 ```
 
-The first build downloads the dependencies and takes a few minutes. Later builds reuse them.
+### Quick smoke test
 
-When the log shows `Started PetAdoptionApplication`, the app is on http://localhost:8080. Health check: `GET http://localhost:8080/actuator/health` returns `{"status":"UP"}`.
+1. Build the checked-out source locally and start the app and PostgreSQL:
 
-```
-docker compose down      # stop both services; the data stays in the db-data volume
-docker compose down -v   # stop them and delete the data as well
-```
+   ```sh
+   docker compose up -d --build
+   docker compose ps
+   ```
+
+   The first build downloads dependencies and may take a few minutes. Wait for both services to show as running and for the database to show as healthy.
+2. Open [http://localhost:8080/actuator/health](http://localhost:8080/actuator/health) in a browser. Expect `{"status":"UP"}`. From a terminal, use `curl http://localhost:8080/actuator/health` on macOS or Linux, or `curl.exe http://localhost:8080/actuator/health` in Windows PowerShell. If the endpoint does not respond yet, retry after startup or inspect `docker compose logs --tail 50 app`. Use the health response to confirm readiness even if the startup message is absent.
+3. Open [Swagger UI](http://localhost:8080/swagger-ui.html). Select **Authorize**, enter a [synthetic account](#login-and-api-documentation), and execute `GET /api/me`. Expect HTTP 200 and the username and role for that account.
+
+If you change `APP_PORT`, use that port for both links. When finished, run `docker compose down` to stop the services and keep the database volume. Run `docker compose down -v` only if you also want to delete the local test data.
 
 ### Configuration
 
-The app reads its settings from environment variables. `compose.yaml` passes them in. Every value has a development default, and you can override it in your shell or in a `.env` file next to `compose.yaml`. Never commit a `.env` file.
+The app reads its settings from environment variables. `compose.yaml` passes them in. Every value has a development default, and you can override it in your shell or in a `.env` file next to `compose.yaml`. Copy [`.env.example`](.env.example) to `.env` if you want to override the defaults. For a default setup, no file is required. Keep local passwords in the ignored `.env` file.
 
 | Variable | Default | Used for |
 | --- | --- | --- |
@@ -39,13 +45,17 @@ The app reads its settings from environment variables. `compose.yaml` passes the
 | `APP_VERSION` | `local` | Tag of the built image, `pet-adoption:<APP_VERSION>` |
 | `JAVA_TOOL_OPTIONS` | `-Xmx512m` | JVM flags |
 
-Inside Compose the app connects to the database as `jdbc:postgresql://db:5432/<DB_NAME>`. Outside Compose, set `DB_URL` yourself. The defaults in `application.properties` point to `localhost:5433`.
+Inside Compose the app connects to PostgreSQL at `db:5432` on the Docker network. A host process such as `spring-boot:run` connects to `localhost:5433` by default. If you change the published `DB_PORT`, set `DB_URL` for host processes to match. The internal port stays `5432`.
 
 The image can also be built without Compose: `docker build -t pet-adoption .`. The `Dockerfile` does not run the tests, because CI runs them first.
 
 ### Releases and the test environment
 
 A tag `v<major>.<minor>.<patch>` on `main` starts `.github/workflows/release.yml`. The workflow builds the versioned image, deploys it to the test environment with Docker Compose, smoke tests `/actuator/health`, and then publishes the image to GitHub Container Registry. To deploy a version by hand, run `scripts/deploy-test.sh <version>`. A release candidate uses `v<major>.<minor>.<patch>-rc<number>`. Release, deployment and rollback steps are in [docs/deployment.md](docs/deployment.md), backup and restore in [docs/recovery.md](docs/recovery.md).
+
+For the independent README setup test, use the tagged source and the [quick smoke test](#quick-smoke-test) above. This builds `pet-adoption:local` from that Git revision.
+
+To run the published RC image instead, use the [registry login and deployment guide](docs/deployment.md#3-deploy-a-released-version-by-hand). From Git Bash on Windows or a shell on macOS or Linux, run `scripts/deploy-test.sh 1.0.0-rc1` after logging in. The script uses `ghcr.io/hevalsogut/pet-adoption-site:1.0.0-rc1` and checks the test app on port `8180`.
 
 ## Run for development
 
