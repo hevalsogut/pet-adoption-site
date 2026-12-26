@@ -42,7 +42,13 @@ scan_rule() { # scan_rule <rule-name> <grep-flags> <regex> [exclude-regex]; prin
 	fi
 	[[ -z "$raw" ]] && return 0
 	if [[ -n "$exclude" ]]; then
-		raw="$(printf '%s\n' "$raw" | grep -viE -- "$exclude")" || true
+		status=0
+		raw="$(printf '%s\n' "$raw" | grep -viE -- "$exclude")" || status=$?
+		if [[ "$status" -gt 1 ]]; then
+			echo "Privacy check ERROR: the ${rule} exclusion filter failed (grep exit ${status})." >&2
+			exit 2
+		fi
+		# status 1: every match was a documented synthetic value, so raw is empty.
 	fi
 	[[ -z "$raw" ]] && return 0
 	printf '%s\n' "$raw" | cut -d: -f1,2 | sort -u | sed "s/\$/ ${rule}/"
