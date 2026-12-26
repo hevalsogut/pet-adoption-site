@@ -6,7 +6,7 @@ PET-52. What to do when a release goes wrong or data is lost, and the evidence t
 
 | Situation | What to do | Data |
 | --- | --- | --- |
-| A new version does not start or fails the smoke test | Nothing: `deploy-test.sh` rolls back by itself and exits with 1. Read the log lines it prints. | Kept |
+| A new version does not start or fails the smoke test | Nothing: `deploy-test.sh` rolls back by itself and exits with 1. Read the log lines it prints. This works only if another version was running before; on a first deployment there is nothing to go back to. | Kept |
 | A new version runs but is wrong | Deploy the previous version: `scripts/deploy-test.sh 0.1.0` | Kept |
 | The previous version cannot work with the new schema | [Restore](#3-restore) the backup from before the new version, then deploy the previous version | Back to the backup |
 | Data was lost or damaged | [Restore](#3-restore) the last good backup, then deploy the version it belongs to | Back to the backup |
@@ -30,7 +30,7 @@ scripts/deploy-test.sh 0.1.0
 
 1. **Everything saved after the backup is lost.** The script does not save the current data first. Run `scripts/backup-db.sh` before it if you may need that data.
 2. The backup goes into a new database first. The current one is replaced only if that worked, so a damaged file changes nothing.
-3. The app is stopped and stays stopped. Deploy the version that the backup belongs to. The script ends with a smoke test.
+3. The app is stopped and stays stopped. Deploy the version that the backup belongs to with `deploy-test.sh`, which ends with a smoke test. `restore-db.sh` does not run one.
 
 ## 4. Flyway migrations and data compatibility
 

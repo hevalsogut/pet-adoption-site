@@ -106,14 +106,16 @@ echo "C. Bella: two finalizations at the same time"
 step 27 staff POST /api/animals '{"name":"Bella","species":"DOG","breed":"Beagle","age":4,"description":"Playful"}' 201 '"status":"AVAILABLE"'
 bella="$(new_id)"
 race=()
+letters=abcdef # Steps 28 and 29 send more than one request: 28a, 28b, 29a to 29f.
 for applicant in applicant applicant-b; do
-	step 28 "$applicant" POST /api/applications "{\"animalId\":$bella}" 201 '"status":"SUBMITTED"'
+	step "28${letters:${#race[@]}:1}" "$applicant" POST /api/applications "{\"animalId\":$bella}" 201 '"status":"SUBMITTED"'
 	race+=("$(new_id)")
 done
+n=0
 for id in "${race[@]}"; do
-	step 29 staff POST "/api/applications/$id/review" "" 200 '"status":"IN_REVIEW"'
-	step 29 staff PUT "/api/applications/$id/home-check" '{"result":"PASSED","note":"Suitable home"}' 200 '"result":"PASSED"'
-	step 29 staff POST "/api/applications/$id/approve" '{"reason":"Suitable home"}' 200 '"status":"APPROVED"'
+	step "29${letters:n++:1}" staff POST "/api/applications/$id/review" "" 200 '"status":"IN_REVIEW"'
+	step "29${letters:n++:1}" staff PUT "/api/applications/$id/home-check" '{"result":"PASSED","note":"Suitable home"}' 200 '"result":"PASSED"'
+	step "29${letters:n++:1}" staff POST "/api/applications/$id/approve" '{"reason":"Suitable home"}' 200 '"status":"APPROVED"'
 done
 for i in 0 1; do
 	curl -sS --max-time 20 -u manager:manager -X POST -o "$TMP/race$i.body" -w '%{http_code}' \
@@ -123,11 +125,12 @@ wait
 statuses="$(cat "$TMP/race0.status") $(cat "$TMP/race1.status")"
 [[ "$statuses" == "200 409" || "$statuses" == "409 200" ]] ||
 	fail "step 30: expected one 200 and one 409, got $statuses. Bodies: $(cat "$TMP"/race?.body)"
-grep -q "This animal already has a finalized application." "$TMP"/race?.body ||
-	fail "step 30: the 409 has another reason. Bodies: $(cat "$TMP"/race?.body)"
+if [[ "$statuses" == "200 409" ]]; then winner="${race[0]}" loser="${race[1]}" refused="$TMP/race1.body"
+else winner="${race[1]}" loser="${race[0]}" refused="$TMP/race0.body"; fi
+grep -q "This animal already has a finalized application." "$refused" ||
+	fail "step 30: the 409 has another reason: $(cat "$refused")"
 PASSED=$((PASSED + 1))
 echo "ok  30   manager     POST both finalize requests at once     $statuses"
-if [[ "$statuses" == "200 409" ]]; then winner="${race[0]}" loser="${race[1]}"; else winner="${race[1]}" loser="${race[0]}"; fi
 step 31 staff GET "/api/applications/$winner" "" 200 '"status":"FINALIZED"'
 step 31 staff GET "/api/applications/$loser" "" 200 '"status":"CLOSED"' '"statusReason":"animal placed"'
 step 31 staff GET "/api/animals/$bella" "" 200 '"status":"ADOPTED"'
