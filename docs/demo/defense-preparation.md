@@ -21,7 +21,7 @@ The cards come from the merged pull requests on GitHub. The design decisions are
 
 | | |
 | --- | --- |
-| Cards | Repository and policies (PET-13, 27), animals (PET-31, 32, 34), own applications and withdrawal (PET-38, 37), closing competing applications (PET-44), submission and review start (PET-36, 40: Veli opened the pull requests, the commits are Heval's), detailed specifications (PET-71), metrics and improvements (PET-28, 29, 30, 57, 58, 61, 64), risks, TDD log, defect log (PET-23, 66, 69) |
+| Cards | Repository and policies (PET-13, 27), animals (PET-31, 32, 34), own applications and withdrawal (PET-38, 37), closing competing applications (PET-44), submission and review start (PET-36, 40: Veli opened the pull requests, the commits are Heval's), detailed specifications (PET-71), metrics and improvements (PET-28, 29, 30, 57, 58, 61, 62, 64), coverage on `main`, licences and evidence archive (PET-78), risks, TDD log, defect log (PET-23, 66, 69) |
 | Decision | [D1](../architecture.md#d1-pessimistic-row-locks-for-status-changes): row locks, and one lock order |
 | In short | Every status change locks the row first (`SELECT ... FOR UPDATE`), so a second request waits and is checked against the real current state. Finalizing A also closes B, so two requests could wait for each other. That is why everything that locks more than one row locks the animal first and then the applications in id order. The price is short waits, and discipline in every new write path. |
 | Be ready for | How do you know the lock order matters? (`FinalizationLockOrderConcurrencyTests` fails with the earlier order.) Why did the second improvement not lower the median wait? |
@@ -30,20 +30,24 @@ The cards come from the merged pull requests on GitHub. The design decisions are
 
 | | |
 | --- | --- |
-| Cards | Client meeting, requirements and SRS (PET-19, 20, 21, 24, 60, 70), UML models (PET-22, 74), browsing animals (PET-33), approve and reject (PET-41, 42), history endpoints (PET-48), home check (PET-72, 26), second finalization and optimistic locking (PET-45, 46), coverage (PET-49), acceptance scenarios (PET-68), final report (PET-54) |
+| Cards | Client meeting, requirements and SRS (PET-19, 20, 21, 24, 60, 70), UML models (PET-22, 74), browsing animals (PET-33), approve and reject (PET-41, 42), history endpoints (PET-48), home check (PET-72, 26), second finalization and optimistic locking (PET-45, 46), coverage (PET-49), acceptance scenarios (PET-68), NFR checks and independent setup (PET-51, 53), release `v1.0.0` and final report (PET-54, 79) |
 | Decision | The safeguards beside the locks in [D1](../architecture.md#d1-pessimistic-row-locks-for-status-changes): a database constraint and a version column |
 | In short | The constraint allows one Finalized application per animal, even if the code forgets a lock or someone uses SQL (V8). The version column stops an old edit of an animal from overwriting a newer change (V9). Neither replaces the locks: a constraint cannot express the allowed status changes, and a stale version is only found when the change is written. |
 | Be ready for | How did CHG-1 change a rule that was already built, and which tests failed first ([evidence](../tdd/requirement-change-1.md))? Where is a refused finalization recorded? |
 
 ## 2. Board metrics, for everyone
 
-| Period | Throughput (cards Done) | Average cycle time | Source |
+From the [final flow report](../metrics/reports/2026-12-22.md#part-2-the-whole-project) (PET-62), which counts every full week again:
+
+| Period | Throughput (cards Done) | Cycle time, average | Cycle time, median |
 | --- | --- | --- | --- |
-| 30 Nov – 3 Dec | 5 | 1.3 days (3 of 5 cards) | [Week 1](../metrics/reports/2026-11-30.md) |
-| 7 – 13 Dec | 8 | 1.8 days (42.7 h) | [Week 2](../metrics/reports/2026-12-07.md) |
-| 14 – 17 Dec | 7 when the report was collected | 0.1 days (5.2 h) | [Week 3](../metrics/reports/2026-12-14.md) |
-| 19 – 21 Dec | 10 | 0.4 days (9.0 h) | [19–21 December](../metrics/reports/2026-12-19.md) |
-| From 22 Dec | Not reported yet | | PET-62 |
+| 28 – 29 Nov | 3 | 0.5 h | 0.6 h |
+| 30 Nov – 6 Dec | 9 | 14.9 h | 1.4 h |
+| 7 – 13 Dec | 8 | 42.7 h | 18.6 h |
+| 14 – 18 Dec | 20 | 4.4 h | 1.0 h |
+| 19 – 21 Dec | 10 | 9.0 h | 5.6 h |
+| 22 – 24 Dec | 8 | 6.7 h | 5.0 h |
+| **Whole project, to 24 Dec** | **58 of 65** | 12.1 h | 2.4 h |
 
 - **WIP:** the cards in a column now. The limits are 3 in In Progress and 2 in In Review. A blocked card counts.
 - **Throughput:** the cards that entered Done in a period.
@@ -58,8 +62,10 @@ What the numbers led to:
 Say the weak points yourself:
 
 - Some cards were moved late, so short cycle times are partly a sign of late moves.
-- The limits were broken: In Review twice on 9 and 10 December, In Progress once on 20 December. None was written on the card at the time.
-- The week 3 progress report counts 14 cards for 14 to 17 December and the flow report 7, because the flow report was collected before the day was over.
+- 70% of the measured time was in In Review, waiting for review and merge. Late moves to In Progress make this share look higher than it was.
+- The goal of 24 December was missed: 7 of 65 cards were open. Four of them were, or depended on, the release candidate (PET-52, Hasan), which was planned for 23 December and started on 25 December.
+- The limits were broken five times. In Review: twice on 9 and 10 December. In Progress: on 17, 20 and 25 December. The one on 17 December was found only in the final report.
+- The first reports for week 1 and week 3 show fewer cards (5 and 7), because they were collected before the week was over. Use the numbers above.
 - The periods differ in length, so compare the throughput with care.
 
 ## 3. Practice

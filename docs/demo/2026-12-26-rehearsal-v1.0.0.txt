@@ -1,0 +1,59 @@
+PET-55 rehearsal of the final demo script on the release v1.0.0, with Docker Compose
+26 December 2026, 20:00:23 to 20:01:11, Europe/Istanbul. PostgreSQL 16.16. Clean database before run 1.
+
+Image: built from the source of the tag v1.0.0 (5d1c10f), because GHCR refused the pull without a login ("unauthorized").
+Setup: APP_IMAGE=pet-adoption scripts/deploy-test.sh 1.0.0 (smoke test passed), then docs/demo/seed-second-applicant.sql.
+The Swagger UI steps were not repeated.
+
+== Run 1: docs/demo/rehearse.sh http://localhost:8180
+A. Luna: two applicants, one placement
+ok  1    staff       POST /api/animals                     201
+ok  2    staff       POST /api/animals                     201
+ok  3    applicant   GET  /api/animals                     200
+ok  4    applicant   POST /api/applications                201
+ok  5    applicant-b POST /api/applications                201
+ok  6    applicant   POST /api/applications                409
+ok  7    applicant-b GET  /api/applications/1              404
+ok  8    staff       POST /api/applications/1/review       200
+ok  9    staff       POST /api/applications/1/approve      409
+ok  10   staff       PUT  /api/applications/1/home-check   200
+ok  11   staff       POST /api/applications/1/approve      200
+ok  12   staff       GET  /api/animals/1                   200
+ok  13   applicant   GET  /api/applications/1              200
+ok  14   staff       POST /api/applications/2/review       200
+ok  15   staff       POST /api/applications/1/finalize     403
+ok  16   manager     POST /api/applications/1/finalize     200
+ok  17   applicant-b GET  /api/applications/mine           200
+ok  18   manager     POST /api/applications/2/finalize     409
+ok  19   staff       GET  /api/applications/2/history      200
+ok  20   staff       GET  /api/animals/1/history           200
+B. Milo: failed home check, then rejection
+ok  21   applicant-b POST /api/applications                201
+ok  22   staff       POST /api/applications/3/review       200
+ok  23   staff       PUT  /api/applications/3/home-check   200
+ok  24   staff       POST /api/applications/3/approve      409
+ok  25   staff       POST /api/applications/3/reject       200
+ok  26   staff       GET  /api/animals/2                   200
+C. Bella: two finalizations at the same time
+ok  27   staff       POST /api/animals                     201
+ok  28a  applicant   POST /api/applications                201
+ok  28b  applicant-b POST /api/applications                201
+ok  29a  staff       POST /api/applications/4/review       200
+ok  29b  staff       PUT  /api/applications/4/home-check   200
+ok  29c  staff       POST /api/applications/4/approve      200
+ok  29d  staff       POST /api/applications/5/review       200
+ok  29e  staff       PUT  /api/applications/5/home-check   200
+ok  29f  staff       POST /api/applications/5/approve      200
+ok  30   manager     POST both finalize requests at once     200 409
+ok  31   staff       GET  /api/applications/4              200
+ok  31   staff       GET  /api/applications/5              200
+ok  31   staff       GET  /api/animals/3                   200
+All 39 requests or checks passed on http://localhost:8180
+exit 0
+
+== Runs 2 to 4, on the same database
+run 2: step 30 gave 200 409. All 39 requests or checks passed on http://localhost:8180. exit 0
+run 3: step 30 gave 200 409. All 39 requests or checks passed on http://localhost:8180. exit 0
+run 4: step 30 gave 200 409. All 39 requests or checks passed on http://localhost:8180. exit 0
+
+The first request won step 30 in all four runs. The PostgreSQL log had no deadlock, and the application log had no ERROR line.
